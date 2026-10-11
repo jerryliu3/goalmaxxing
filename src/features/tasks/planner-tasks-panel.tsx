@@ -13,7 +13,6 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { StyleCompletionMark } from "@/components/ui/style-completion-mark";
 import { DateField } from "@/components/ui/date-field";
 import {
   Dialog,
@@ -31,6 +30,7 @@ import { toLocalDateString } from "@/lib/dates/day";
 import { createClient } from "@/lib/supabase/client";
 import { planCompletionControlModeForDate } from "@/features/planner/completion-entry-dispatch";
 import { planLedgerTitleClass } from "@/features/planner/calendar-day-chrome";
+import { PlanLedgerCompletionControl } from "@/features/planner/plan-ledger-completion-control";
 import { useOutsidePointerDismiss } from "@/lib/ui/use-outside-pointer-dismiss";
 import { captureTaskSlip, TaskCaptureSlip, type TaskCaptureSlipState } from "./task-capture-slip";
 import "./task-capture-motion.css";
@@ -446,25 +446,6 @@ export function PlannerTasksPanel({
             : chrome === "plain"
               ? planLedgerTitleClass
               : undefined;
-          const mark =
-            toggling ? (
-              <Loader2 className="size-4 shrink-0 animate-spin text-muted-foreground" />
-            ) : completionMode === "toggle" ? (
-              <StyleCompletionMark
-                done={complete}
-                className={
-                  complete
-                    ? "size-4 shrink-0 text-primary"
-                    : "size-4 shrink-0 text-muted-foreground"
-                }
-              />
-            ) : completionMode === "done" ? (
-              <StyleCompletionMark
-                done
-                className="size-4 shrink-0 text-primary"
-                label="Completed"
-              />
-            ) : null;
           const title = <span ref={capture?.taskId === task.task_id ? captureTargetRef : undefined} className={titleClass}>{task.title}</span>;
           return (
             <li
@@ -477,12 +458,14 @@ export function PlannerTasksPanel({
               }
             >
               <div className="flex items-center justify-between gap-3">
-              {completionMode === "toggle" ? (
-                <button type="button" aria-label={`${complete ? "Undo completion for" : "Complete"} ${task.title}`}
-                  className="-m-2 flex size-9 shrink-0 items-center justify-center" onClick={() => void toggleTask(task)} disabled={busy}>
-                  {mark}
-                </button>
-              ) : mark}
+              <PlanLedgerCompletionControl
+                completed={complete}
+                pending={toggling}
+                mode={completionMode}
+                label={task.title}
+                disabled={deleting}
+                onToggle={() => void toggleTask(task)}
+              />
               <PlannerDraggableEntry entryKey={`task:${task.task_id}`} day={task.scheduled_date}
                 surface="checklist" disabled={!allowDrag || complete || busy}>
                 {({ setNodeRef, setActivatorNodeRef, attributes, listeners, style, isDragging }) => (
