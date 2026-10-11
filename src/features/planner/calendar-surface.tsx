@@ -17,7 +17,7 @@ import {
   isEntryCredited,
   normalizeWeekStartsOn,
 } from "@/features/planner/calendar-format";
-import { buildEntriesByDateProjection, buildActiveGoalIndexes } from "./calendar-entries";
+import { buildEntriesByDateProjection } from "@/features/planner/calendar-entries";
 import { useCompletionMutation } from "@/features/planner/use-completion-mutation";
 import { useCalendarDraftState } from "@/features/planner/use-calendar-draft-moves";
 import { useCoachPageContext } from "@/features/coach/use-coach-page-context";
@@ -735,7 +735,21 @@ export function CalendarSurface({
                 item.unit_key === move.unitKey
             )
           : null;
-        if (!activeItem) {
+        const sourceUnit = loadedContext.preview?.workUnits.find(
+          (unit) => unit.originalGoalId === move.goalId && unit.unitKey === move.unitKey
+        );
+        const sourceEntry =
+          activeGoal && activeItem && sourceUnit
+            ? buildEntriesByDateProjection({
+                workUnits: [sourceUnit],
+                activeItems: [activeItem],
+                activeGoalsByPlanGoalId: new Map([[activeGoal.id, activeGoal]]),
+                activeGoalsByOriginalGoalId: new Map([[goalId, activeGoal]]),
+                goalTitles: loadedContext.goalTitles,
+                draftItemEdits: {},
+              }).entryByKey.get(`${goalId}:${move.unitKey}`)
+            : undefined;
+        if (!activeItem || !sourceUnit || !sourceEntry) {
           toast.error("That planned session is no longer available.");
           return false;
         }
@@ -744,22 +758,6 @@ export function CalendarSurface({
           buildPlannerContextCacheKey(loadedContext.scopeMonth),
           loadedContext
         );
-        const indexes = buildActiveGoalIndexes(loadedContext.activePlan?.goals);
-        const sourceEntry = buildEntriesByDateProjection({
-          workUnits: loadedContext.preview?.workUnits,
-          activeItems: loadedContext.activePlan?.items,
-          activeGoalsByPlanGoalId: indexes.byPlanGoalId,
-          activeGoalsByOriginalGoalId: indexes.byOriginalGoalId,
-          goalTitles: loadedContext.goalTitles,
-          draftItemEdits: {},
-        }).entryByKey.get(`${move.goalId}:${move.unitKey}`);
-        const sourceUnit = loadedContext.preview?.workUnits.find(
-          unit => unit.originalGoalId === move.goalId && unit.unitKey === move.unitKey
-        );
-        if (!sourceEntry || !sourceUnit) {
-          toast.error("That planned session is no longer available.");
-          return false;
-        }
         dispatchDraftCommand({
           type: "upsert_move",
           goalId: move.goalId,
@@ -1083,7 +1081,11 @@ export function CalendarSurface({
         const key = `${move.goalId}:${move.unitKey}`;
         const entry = entryByKey.get(key);
         const unit = draftWindowUnitByEntryKey.get(key);
-        dispatchDraftCommand({ type: "upsert_move", ...move, source: entry && unit ? { entry, unit } : undefined });
+        dispatchDraftCommand({
+          type: "upsert_move",
+          ...move,
+          source: entry && unit ? { entry, unit } : undefined,
+        });
       }
     },
     [dispatchDraftCommand, entryByKey, draftWindowUnitByEntryKey]

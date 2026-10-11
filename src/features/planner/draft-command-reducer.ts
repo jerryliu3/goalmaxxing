@@ -1,10 +1,12 @@
 import { createClientUuid } from "@/features/planner/calendar-format";
+import type {
+  PlannerDayDetailEntry,
+  PlannerWorkUnit,
+} from "@/features/planner/calendar-surface.types";
 import {
   draftCommandEntryKey,
   type PlannerDraftCommand,
 } from "@/lib/planner/draft-commands";
-
-import type { PlannerDayDetailEntry, PlannerWorkUnit } from "./calendar-surface.types";
 
 export interface DraftMoveSource {
   entry: PlannerDayDetailEntry;
@@ -71,8 +73,14 @@ function retainMoveSources(
   sources: DraftCommandState["moveSources"],
   commands: PlannerDraftCommand[]
 ) {
-  const keys = new Set(commands.filter(command => command.kind === "move_item").map(draftCommandEntryKey));
-  return Object.fromEntries(Object.entries(sources).filter(([key]) => keys.has(key)));
+  const keys = new Set(
+    commands
+      .filter((command) => command.kind === "move_item")
+      .map(draftCommandEntryKey)
+  );
+  return Object.fromEntries(
+    Object.entries(sources).filter(([key]) => keys.has(key))
+  );
 }
 
 export function draftCommandReducer(
@@ -84,10 +92,18 @@ export function draftCommandReducer(
   }
 
   if (action.type === "remove_kind") {
-    const commands = state.commands.filter(command => !(
-      command.kind === action.kind && commandTargetsEntry(command, action.goalId, action.unitKey)
-    ));
-    return { ...state, commands, moveSources: retainMoveSources(state.moveSources, commands) };
+    const commands = state.commands.filter(
+      (command) =>
+        !(
+          command.kind === action.kind &&
+          commandTargetsEntry(command, action.goalId, action.unitKey)
+        )
+    );
+    return {
+      ...state,
+      commands,
+      moveSources: retainMoveSources(state.moveSources, commands),
+    };
   }
   if (action.type === "remove_entries") {
     const keys = new Set(
@@ -96,14 +112,21 @@ export function draftCommandReducer(
     if (keys.size === 0) {
       return state;
     }
-    const commands = state.commands.filter(command => !keys.has(draftCommandEntryKey(command)));
-    return { ...state, commands, moveSources: retainMoveSources(state.moveSources, commands) };
+    const commands = state.commands.filter(
+      (command) => !keys.has(draftCommandEntryKey(command))
+    );
+    return {
+      ...state,
+      commands,
+      moveSources: retainMoveSources(state.moveSources, commands),
+    };
   }
 
   const key = draftCommandEntryKey(action);
-  const moveSources = action.type === "upsert_move" && action.source
-    ? { ...state.moveSources, [key]: state.moveSources[key] ?? action.source }
-    : state.moveSources;
+  const moveSources =
+    action.type === "upsert_move" && action.source
+      ? { ...state.moveSources, [key]: state.moveSources[key] ?? action.source }
+      : state.moveSources;
 
   const actionKind =
     action.type === "upsert_move"

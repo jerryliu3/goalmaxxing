@@ -12,7 +12,7 @@ import type {
   PlannerDayDetailEntry,
   PlannerWorkUnit,
 } from "@/features/planner/calendar-surface.types";
-import type { DraftMoveSource } from "./draft-command-reducer";
+import type { DraftMoveSource } from "@/features/planner/draft-command-reducer";
 import { buildPlannerDraftVisualDiff } from "@/lib/planner/diff";
 import {
   draftCommandEntryKey,
@@ -250,7 +250,8 @@ export function buildEntriesByDateProjection({
   for (const [key, edit] of Object.entries(draftItemEdits)) {
     const source = draftMoveSources[key];
     const existingEntry = entryByKey.get(key) ?? source?.entry ?? null;
-    const currentDay = entryDayByKey.get(key) ?? source?.entry.activeItem?.scheduled_date ?? null;
+    const currentDay =
+      entryDayByKey.get(key) ?? source?.entry.activeItem?.scheduled_date ?? null;
     const unit = unitByEntryKey.get(key) ?? source?.unit ?? null;
     const nextDay = edit.scheduledDate === undefined ? currentDay : edit.scheduledDate;
     const nextGoalTitle =

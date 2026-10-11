@@ -64,7 +64,9 @@ export function selectPlannerDraftSessionModel({
     selectDraftCommands(draftCommandState)
   );
   const currentUnits = effectivePreview?.workUnits ?? [];
-  const currentKeys = new Set(currentUnits.map(unit => `${unit.originalGoalId}:${unit.unitKey}`));
+  const currentKeys = new Set(
+    currentUnits.map((unit) => `${unit.originalGoalId}:${unit.unitKey}`)
+  );
   const draftWindowWorkUnits = [
     ...currentUnits,
     ...Object.entries(draftCommandState.moveSources)
