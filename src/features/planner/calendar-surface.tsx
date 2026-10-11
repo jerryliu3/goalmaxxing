@@ -17,6 +17,7 @@ import {
   isEntryCredited,
   normalizeWeekStartsOn,
 } from "@/features/planner/calendar-format";
+import { buildEntriesByDateProjection } from "@/features/planner/calendar-entries";
 import { useCompletionMutation } from "@/features/planner/use-completion-mutation";
 import { useCalendarDraftState } from "@/features/planner/use-calendar-draft-moves";
 import { useCoachPageContext } from "@/features/coach/use-coach-page-context";
@@ -734,7 +735,21 @@ export function CalendarSurface({
                 item.unit_key === move.unitKey
             )
           : null;
-        if (!activeItem) {
+        const sourceUnit = loadedContext.preview?.workUnits.find(
+          (unit) => unit.originalGoalId === move.goalId && unit.unitKey === move.unitKey
+        );
+        const sourceEntry =
+          activeGoal && activeItem && sourceUnit
+            ? buildEntriesByDateProjection({
+                workUnits: [sourceUnit],
+                activeItems: [activeItem],
+                activeGoalsByPlanGoalId: new Map([[activeGoal.id, activeGoal]]),
+                activeGoalsByOriginalGoalId: new Map([[goalId, activeGoal]]),
+                goalTitles: loadedContext.goalTitles,
+                draftItemEdits: {},
+              }).entryByKey.get(`${goalId}:${move.unitKey}`)
+            : undefined;
+        if (!activeItem || !sourceUnit || !sourceEntry) {
           toast.error("That planned session is no longer available.");
           return false;
         }
@@ -749,6 +764,7 @@ export function CalendarSurface({
           unitKey: move.unitKey,
           sourceDate: activeItem.scheduled_date ?? move.sourceDate,
           scheduledDate: move.scheduledDate,
+          source: { entry: sourceEntry, unit: sourceUnit },
         });
         return true;
       }
@@ -1061,9 +1077,18 @@ export function CalendarSurface({
   );
   const stageRecoveryMoves = useCallback(
     (moves: Array<{ goalId: string; unitKey: string; sourceDate: string; scheduledDate: string | null }>) => {
-      for (const move of moves) dispatchDraftCommand({ type: "upsert_move", ...move });
+      for (const move of moves) {
+        const key = `${move.goalId}:${move.unitKey}`;
+        const entry = entryByKey.get(key);
+        const unit = draftWindowUnitByEntryKey.get(key);
+        dispatchDraftCommand({
+          type: "upsert_move",
+          ...move,
+          source: entry && unit ? { entry, unit } : undefined,
+        });
+      }
     },
-    [dispatchDraftCommand]
+    [dispatchDraftCommand, entryByKey, draftWindowUnitByEntryKey]
   );
   const unstageRecoveryMoves = useCallback(
     (entries: Array<{ goalId: string; unitKey: string }>) => {

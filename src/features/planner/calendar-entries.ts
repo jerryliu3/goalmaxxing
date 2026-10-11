@@ -12,6 +12,7 @@ import type {
   PlannerDayDetailEntry,
   PlannerWorkUnit,
 } from "@/features/planner/calendar-surface.types";
+import type { DraftMoveSource } from "@/features/planner/draft-command-reducer";
 import { buildPlannerDraftVisualDiff } from "@/lib/planner/diff";
 import {
   draftCommandEntryKey,
@@ -50,6 +51,7 @@ export function buildEntriesByDateProjection({
   linkedParentGoalIds,
   draftItemEdits,
   draftCommands = [],
+  draftMoveSources = {},
   letGoEntryKeys,
 }: {
   workUnits: PlannerWorkUnit[] | undefined;
@@ -61,6 +63,7 @@ export function buildEntriesByDateProjection({
   linkedParentGoalIds?: ReadonlySet<string>;
   draftItemEdits: Record<string, DraftItemEdit>;
   draftCommands?: readonly PlannerDraftCommand[];
+  draftMoveSources?: Readonly<Record<string, DraftMoveSource>>;
   /** Sessions recovery mode staged as let go: drawn as removed from their day. */
   letGoEntryKeys?: ReadonlySet<string>;
 }) {
@@ -245,9 +248,11 @@ export function buildEntriesByDateProjection({
   }
 
   for (const [key, edit] of Object.entries(draftItemEdits)) {
-    const existingEntry = entryByKey.get(key) ?? null;
-    const currentDay = existingEntry ? (entryDayByKey.get(key) ?? null) : null;
-    const unit = unitByEntryKey.get(key) ?? null;
+    const source = draftMoveSources[key];
+    const existingEntry = entryByKey.get(key) ?? source?.entry ?? null;
+    const currentDay =
+      entryDayByKey.get(key) ?? source?.entry.activeItem?.scheduled_date ?? null;
+    const unit = unitByEntryKey.get(key) ?? source?.unit ?? null;
     const nextDay = edit.scheduledDate === undefined ? currentDay : edit.scheduledDate;
     const nextGoalTitle =
       existingEntry?.goalTitle ??

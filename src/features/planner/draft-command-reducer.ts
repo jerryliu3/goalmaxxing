@@ -1,10 +1,21 @@
 import { createClientUuid } from "@/features/planner/calendar-format";
+import type {
+  PlannerDayDetailEntry,
+  PlannerWorkUnit,
+} from "@/features/planner/calendar-surface.types";
 import {
   draftCommandEntryKey,
   type PlannerDraftCommand,
 } from "@/lib/planner/draft-commands";
 
+export interface DraftMoveSource {
+  entry: PlannerDayDetailEntry;
+  unit: PlannerWorkUnit;
+}
+
 export interface DraftCommandState {
+  /** Presentation metadata for pending moves whose saved source leaves the loaded window. */
+  moveSources: Record<string, DraftMoveSource>;
   commands: PlannerDraftCommand[];
   nextSequence: number;
 }
@@ -16,6 +27,7 @@ export type DraftCommandAction =
       unitKey: string;
       scheduledDate: string | null;
       sourceDate: string;
+      source?: DraftMoveSource;
     }
   | {
       type: "upsert_time_override";
@@ -45,6 +57,7 @@ export type DraftCommandAction =
 
 export const initialDraftCommandState: DraftCommandState = {
   commands: [],
+  moveSources: {},
   nextSequence: 0,
 };
 
@@ -56,6 +69,20 @@ function commandTargetsEntry(
   return command.goalId === goalId && command.unitKey === unitKey;
 }
 
+function retainMoveSources(
+  sources: DraftCommandState["moveSources"],
+  commands: PlannerDraftCommand[]
+) {
+  const keys = new Set(
+    commands
+      .filter((command) => command.kind === "move_item")
+      .map(draftCommandEntryKey)
+  );
+  return Object.fromEntries(
+    Object.entries(sources).filter(([key]) => keys.has(key))
+  );
+}
+
 export function draftCommandReducer(
   state: DraftCommandState,
   action: DraftCommandAction
@@ -65,15 +92,17 @@ export function draftCommandReducer(
   }
 
   if (action.type === "remove_kind") {
+    const commands = state.commands.filter(
+      (command) =>
+        !(
+          command.kind === action.kind &&
+          commandTargetsEntry(command, action.goalId, action.unitKey)
+        )
+    );
     return {
       ...state,
-      commands: state.commands.filter(
-        (command) =>
-          !(
-            command.kind === action.kind &&
-            commandTargetsEntry(command, action.goalId, action.unitKey)
-          )
-      ),
+      commands,
+      moveSources: retainMoveSources(state.moveSources, commands),
     };
   }
   if (action.type === "remove_entries") {
@@ -83,13 +112,21 @@ export function draftCommandReducer(
     if (keys.size === 0) {
       return state;
     }
+    const commands = state.commands.filter(
+      (command) => !keys.has(draftCommandEntryKey(command))
+    );
     return {
       ...state,
-      commands: state.commands.filter(
-        (command) => !keys.has(`${command.goalId}:${command.unitKey}`)
-      ),
+      commands,
+      moveSources: retainMoveSources(state.moveSources, commands),
     };
   }
+
+  const key = draftCommandEntryKey(action);
+  const moveSources =
+    action.type === "upsert_move" && action.source
+      ? { ...state.moveSources, [key]: state.moveSources[key] ?? action.source }
+      : state.moveSources;
 
   const actionKind =
     action.type === "upsert_move"
@@ -138,6 +175,7 @@ export function draftCommandReducer(
     return {
       ...state,
       commands: nextCommands,
+      moveSources,
     };
   }
 
@@ -172,6 +210,7 @@ export function draftCommandReducer(
 
   return {
     commands: [...state.commands, nextCommand],
+    moveSources,
     nextSequence,
   };
 }

@@ -101,6 +101,7 @@ export function selectPlannerCalendarStoreProjection({
     ),
     draftItemEdits: effectiveDraftItemEdits,
     draftCommands: effectiveDraftCommands,
+    draftMoveSources: draftCommandState.moveSources,
     letGoEntryKeys,
   });
   const previewUnitByEntryKey = buildPreviewUnitByEntryKey(effectivePreview?.workUnits);

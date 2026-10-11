@@ -51,8 +51,14 @@ export function usePlannerCalendarModel({
     [context, currentScopeMonth, draftCommandState, draftPolicy, draftPreview]
   );
   const activeGoalIndexes = useMemo(
-    () => buildActiveGoalIndexes(context?.activePlan?.goals),
-    [context?.activePlan?.goals]
+    () =>
+      buildActiveGoalIndexes([
+        ...Object.values(draftCommandState.moveSources).flatMap((source) =>
+          source.entry.activeGoal ? [source.entry.activeGoal] : []
+        ),
+        ...(context?.activePlan?.goals ?? []),
+      ]),
+    [context?.activePlan?.goals, draftCommandState.moveSources]
   );
   const calendarStoreProjection = useMemo(
     () =>

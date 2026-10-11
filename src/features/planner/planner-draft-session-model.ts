@@ -63,7 +63,16 @@ export function selectPlannerDraftSessionModel({
   const draftSaveCommands = sortPlannerDraftCommands(
     selectDraftCommands(draftCommandState)
   );
-  const draftWindowWorkUnits = effectivePreview?.workUnits ?? [];
+  const currentUnits = effectivePreview?.workUnits ?? [];
+  const currentKeys = new Set(
+    currentUnits.map((unit) => `${unit.originalGoalId}:${unit.unitKey}`)
+  );
+  const draftWindowWorkUnits = [
+    ...currentUnits,
+    ...Object.entries(draftCommandState.moveSources)
+      .filter(([key]) => !currentKeys.has(key))
+      .map(([, source]) => source.unit),
+  ];
   const draftWindowUnitByEntryKey =
     buildDraftWindowUnitByEntryKey(draftWindowWorkUnits);
   const hasDraftSession =

@@ -102,6 +102,7 @@ function commandState(
   return {
     commands,
     nextSequence: commands.length,
+    moveSources: {},
   };
 }
 
