@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { MAX_GOAL_NAME_LENGTH, goalNameSchema } from "@cadence/shared/goals/name";
 import { z } from "zod";
 import { GeminiRequestError, generateGeminiJson } from "@/lib/ai/gemini";
 import { checkRateLimit } from "@/lib/api/rate-limit";
@@ -70,7 +71,7 @@ function buildGeneratedPayloadSchema(categoryKeySet: Set<string>) {
     scheduled_time: z.string().nullable().optional(),
   });
   const generatedGoalSchema = z.object({
-    title: z.string().trim().min(1).max(200),
+    title: goalNameSchema,
     description: z.string().trim().max(2_000).optional(),
     category: z.string().trim().min(1).max(80).optional(),
     category_key: z
@@ -107,7 +108,7 @@ function buildTrainingPlanResponseSchema(categoryKeys: string[]) {
         items: {
           type: "object",
           properties: {
-            title: { type: "string" },
+            title: { type: "string", maxLength: MAX_GOAL_NAME_LENGTH },
             description: { type: "string" },
             category: { type: "string" },
             category_key: {
@@ -179,7 +180,7 @@ function buildPrompt(planText: string, today: string, categoryKeys: string[]) {
     "Return only JSON with no markdown fences and no prose.",
     'The JSON shape must be: {"goals":[{...}]}',
     "Each goal object can include these keys:",
-    '- "title" (required string)',
+    `- "title" (required string, at most ${MAX_GOAL_NAME_LENGTH} characters)`,
     '- "description" (optional string)',
     '- "category" (optional string)',
     `- "category_key" (${categoryKeys.join(" | ")})`,

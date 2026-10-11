@@ -8,6 +8,7 @@ import {
   resolveGoalCreationTargetCountForSave,
   updateGoalCreationFields,
   validateGoalCreationFields,
+  validateGoalCreationFieldErrors,
   type GoalCreationFields,
 } from "@/lib/goals/creation-model";
 
@@ -430,5 +431,32 @@ describe("resolveGoalCreationColor", () => {
   it("falls back to the category swatch for missing or invalid colors", () => {
     expect(resolveGoalCreationColor(null, "health")).toBe(GOAL_CATEGORY_COLORS.health);
     expect(resolveGoalCreationColor("#abc12", "health")).toBe(GOAL_CATEGORY_COLORS.health);
+  });
+});
+
+describe("goal name validation in creation and editing", () => {
+  const tooLong = "Goal name must be 80 characters or fewer.";
+
+  it("accepts 80 characters and reports a clear error for 81", () => {
+    expect(
+      validateGoalCreationFieldErrors(baseFields({ title: "a".repeat(80) }))
+    ).not.toContain(tooLong);
+    expect(
+      validateGoalCreationFieldErrors(baseFields({ title: "a".repeat(81) }))
+    ).toContain(tooLong);
+  });
+
+  it("allows existing long names on unrelated edits, but rejects an overlong rename", () => {
+    const existingTitle = "a".repeat(211);
+    expect(
+      validateGoalCreationFieldErrors(baseFields({ title: existingTitle }), {
+        existingTitle,
+      })
+    ).not.toContain(tooLong);
+    expect(
+      validateGoalCreationFieldErrors(baseFields({ title: "b".repeat(81) }), {
+        existingTitle,
+      })
+    ).toContain(tooLong);
   });
 });

@@ -258,6 +258,7 @@ export function useGoalFormState(goalId?: string) {
 
     const feedback = getGoalCreationValidationFeedback(toGoalCreationFields(state), {
       schedule: goalSchedule ?? undefined,
+      existingTitle: editingGoal?.title,
       asOfDate: toLocalDateString(),
       completedCount,
       currentPeriodCompletedCount,
@@ -274,7 +275,7 @@ export function useGoalFormState(goalId?: string) {
     }
 
     return feedback;
-  }, [state, goalSchedule, completedCount, currentPeriodCompletedCount, isPlannerTask]);
+  }, [state, goalSchedule, completedCount, currentPeriodCompletedCount, isPlannerTask, editingGoal?.title]);
 
   return {
     state,

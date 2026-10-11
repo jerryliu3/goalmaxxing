@@ -1,3 +1,4 @@
+import { goalNameSchema } from "@cadence/shared/goals/name";
 import { z } from "zod";
 import { plannerGoalSchema } from "@/lib/planner/contracts/kernel-schema";
 import { contextQuerySchema, previewRequestSchema, publishSchema } from "@/lib/planner/contracts/requests";
@@ -14,7 +15,7 @@ export const externalGoalRowSchema = plannerGoalSchema.extend({
   plaque_target: z.number().int().positive().nullable(),
 });
 export const goalDefinitionSchema = z.object({
-  title: z.string().trim().min(1).max(200),
+  title: goalNameSchema,
   description: z.string().max(10_000).nullable().default(null),
   rewardText: z.string().max(1_000).nullable().default(null),
   category: z.string().trim().min(1).max(100).default("Personal"),

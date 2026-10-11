@@ -53,4 +53,12 @@ describe("shared deterministic account operations", () => {
     expect(operationSchemas.preview_plan.safeParse({ startDate: "2026-10-01", endDate: "2026-10-31", prompt: "Call your AI" }).success).toBe(false);
     expect(operationSchemas.create_goal.safeParse({ requestId, goal: { title: "Read", frequencyType: "recurring", recurrenceInterval: "daily", startDate: "2026-10-10", endDate: "2026-10-01" } }).success).toBe(false);
   });
+  it("cuts overlong external goal names to 80 characters on create and update", async () => {
+    const goal = { title: "a".repeat(211), frequencyType: "recurring", recurrenceInterval: "weekly", startDate: "2026-10-11" };
+    const rpc = vi.fn().mockResolvedValue({ data: null, error: { code: "P0002" } });
+    const context = { userId: owner, supabase: { rpc } } as unknown as ExternalContext;
+    await expect(executeOperation(context, "create_goal", { requestId, goal })).rejects.toMatchObject({ status: 404 });
+    await expect(executeOperation(context, "update_goal", { requestId, goalId: requestId, expectedUpdatedAt: "2026-10-11T00:00:00Z", goal })).rejects.toMatchObject({ status: 404 });
+    for (const [, args] of rpc.mock.calls) expect(args.p_payload.title).toBe("a".repeat(80));
+  });
 });
