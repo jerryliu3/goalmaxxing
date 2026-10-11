@@ -147,6 +147,8 @@ export function usePlannerCalendarDnd({
 
   const handleDndEntryDragEnd = useCallback(
     (entryKey: string, target: PlannerDragTarget) => {
+      const label = getDragEntryLabel(entryKey);
+      const unchanged = `No move made for ${label}.`;
       const resolution = resolvePlannerDndResolution({
         entryKey,
         target,
@@ -155,7 +157,7 @@ export function usePlannerCalendarDnd({
       });
       if (resolution.kind === "clear") {
         clearDragState();
-        return;
+        return unchanged;
       }
       if (resolution.kind === "reorder_preview") {
         reorderPreviewEntriesForDay(
@@ -164,32 +166,38 @@ export function usePlannerCalendarDnd({
           resolution.overEntryKey
         );
         clearDragState();
-        return;
+        return `Reordered ${label} in this day.`;
       }
       if (isPlannerTaskCalendarEntry(resolution.entry)) {
         if (isEntryCredited(resolution.entry)) {
           clearDragState();
-          return;
+          return unchanged;
         }
         const currentDay = entryDayByKey.get(entryKey);
         clearDragState();
         if (!currentDay || currentDay === resolution.nextDate) {
-          return;
+          return unchanged;
         }
-        void rescheduleCalendarTask?.(resolution.entry, resolution.nextDate);
-        return;
+        if (!rescheduleCalendarTask) return unchanged;
+        void rescheduleCalendarTask(resolution.entry, resolution.nextDate);
+        return `Moving ${label} to ${getDragDayLabel(resolution.nextDate)}.`;
       }
-      void queueDraftMoveCommand({
+      const accepted = queueDraftMoveCommand({
         entry: resolution.entry,
         nextDate: resolution.nextDate,
         source: "drag_drop",
       });
       clearDragState();
+      return accepted
+        ? `Move staged for ${label} on ${getDragDayLabel(resolution.nextDate)}. Save plan to confirm.`
+        : `Move blocked for ${label}. The session stayed on its previous date.`;
     },
     [
       clearDragState,
       entryByKey,
       entryDayByKey,
+      getDragEntryLabel,
+      getDragDayLabel,
       queueDraftMoveCommand,
       rescheduleCalendarTask,
       reorderPreviewEntriesForDay,

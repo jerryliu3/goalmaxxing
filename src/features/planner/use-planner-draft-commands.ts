@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, type Dispatch } from "react";
-import { toast } from "sonner";
+import { plannerNotice } from "./planner-notice";
 import {
   draftCommandReducer,
   selectDraftCommands,
@@ -115,7 +115,7 @@ export function usePlannerDraftCommands({
           : undefined,
       });
       if (!planned.ok) {
-        toast.error(planned.message);
+        plannerNotice.error(planned.message);
         return false;
       }
       if (!baselineUnit) {
@@ -150,7 +150,7 @@ export function usePlannerDraftCommands({
           workUnits: draftWindowWorkUnits,
         });
         if (!prospectiveWindow.ok) {
-          toast.error(
+          plannerNotice.error(
             prospectiveWindow.code === "too_wide"
               ? PLANNER_DRAFT_WINDOW_TOO_WIDE_MESSAGE
               : "That date cannot fit in the current draft window."
@@ -198,9 +198,9 @@ export function usePlannerDraftCommands({
       });
       if (nextPlan.status === "blocked") {
         if (nextPlan.reason === "invalid_time") {
-          toast.error("Time must be in 24-hour HH:MM format.");
+          plannerNotice.error("Time must be in 24-hour HH:MM format.");
         } else {
-          toast.error(
+          plannerNotice.error(
             "Completed or otherwise non-editable sessions cannot change time overrides in preview mode."
           );
         }

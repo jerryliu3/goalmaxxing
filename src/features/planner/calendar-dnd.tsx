@@ -99,7 +99,7 @@ interface PlannerDndProviderProps {
     entryKey: string,
     target: PlannerDragTarget
   ) => void;
-  onEntryDragEnd: (entryKey: string, target: PlannerDragTarget) => void;
+  onEntryDragEnd: (entryKey: string, target: PlannerDragTarget) => string | void;
   onEntryDragCancel: (entryKey: string | null) => void;
 }
 
@@ -114,6 +114,7 @@ export function PlannerDndProvider({
   onEntryDragCancel,
 }: PlannerDndProviderProps) {
   const [activeEntryKey, setActiveEntryKey] = useState<string | null>(null);
+  const dropAnnouncementRef = useRef<string | null>(null);
   const lastDragOverIdRef = useRef<string | number | null>(null);
   const sensors = useSensors(
     useSensor(PlannerMouseSensor, {
@@ -160,14 +161,7 @@ export function PlannerDndProvider({
         if (!entryKey) {
           return;
         }
-        const target = over ? parsePlannerDragTarget(over.id) : null;
-        if (!target) {
-          return `Dropped ${getEntryLabel(entryKey)} outside a valid target.`;
-        }
-        if (target.type === "day") {
-          return `Dropped ${getEntryLabel(entryKey)} on ${getDayLabel(target.day)}.`;
-        }
-        return `Dropped ${getEntryLabel(entryKey)} near ${getEntryLabel(target.entryKey)} in this day.`;
+        return dropAnnouncementRef.current ?? `Drag ended for ${getEntryLabel(entryKey)}.`;
       },
       onDragCancel({ active }: DragCancelEvent) {
         const entryKey = parsePlannerEntryDragId(active.id);
@@ -186,6 +180,7 @@ export function PlannerDndProvider({
         return;
       }
       lastDragOverIdRef.current = null;
+      dropAnnouncementRef.current = null;
       setActiveEntryKey(entryKey);
       onEntryDragStart(entryKey);
     },
@@ -219,7 +214,7 @@ export function PlannerDndProvider({
         return;
       }
       const target = over ? parsePlannerDragTarget(over.id) : null;
-      onEntryDragEnd(entryKey, target);
+      dropAnnouncementRef.current = onEntryDragEnd(entryKey, target) ?? null;
     },
     [onEntryDragCancel, onEntryDragEnd]
   );

@@ -22,7 +22,7 @@ const postJsonMock = vi.fn();
 const putJsonMock = vi.fn();
 
 vi.mock("sonner", () => ({
-  toast: {
+  toast: { dismiss: vi.fn(),
     success: vi.fn(),
     error: vi.fn(),
   },
