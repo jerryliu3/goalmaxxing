@@ -71,7 +71,7 @@ import { usePlannerDraftCommands } from "@/features/planner/use-planner-draft-co
 import { usePlannerCalendarDnd } from "@/features/planner/use-planner-calendar-dnd";
 import { getApiErrorMessage, getJson } from "@/lib/api/client";
 import { toast } from "sonner";
-import { plannerNotice } from "./planner-notice";
+import { plannerNotice } from "@/features/planner/planner-notice";
 import { plannerTaskIdFromEntry } from "@/features/planner/calendar-task-entries";
 import { usePlannerContextLoader } from "@/features/planner/use-planner-context-loader";
 import { usePlannerSetup } from "@/features/planner/use-planner-setup";

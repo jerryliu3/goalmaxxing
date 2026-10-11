@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, type Dispatch } from "react";
-import { plannerNotice } from "./planner-notice";
+import { plannerNotice } from "@/features/planner/planner-notice";
 import {
   draftCommandReducer,
   selectDraftCommands,

@@ -14,7 +14,7 @@ vi.mock("@/lib/api/client", async (importOriginal) => {
   };
 });
 
-vi.mock("./planner-notice", () => ({
+vi.mock("@/features/planner/planner-notice", () => ({
   plannerNotice: {
     error: vi.fn(),
     success: vi.fn(),

@@ -1,18 +1,41 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { toast } from "sonner";
-import { plannerNotice } from "./planner-notice";
+import { plannerNotice } from "@/features/planner/planner-notice";
 
-vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn(), warning: vi.fn(), dismiss: vi.fn() } }));
-beforeEach(() => { vi.useFakeTimers(); vi.clearAllMocks(); });
-afterEach(() => { plannerNotice.dismiss(); vi.useRealTimers(); });
+vi.mock("sonner", () => ({
+  toast: {
+    error: vi.fn(),
+    success: vi.fn(),
+    warning: vi.fn(),
+    dismiss: vi.fn(),
+  },
+}));
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.clearAllMocks();
+});
+
+afterEach(() => {
+  plannerNotice.dismiss();
+  vi.useRealTimers();
+});
 
 describe("planner feedback lifetime", () => {
   it("replaces staged, rejected and saved notices using one ID", () => {
     plannerNotice.success("Move staged");
     plannerNotice.error("Move blocked");
     plannerNotice.success("Plan saved");
-    for (const call of [...vi.mocked(toast.success).mock.calls, ...vi.mocked(toast.error).mock.calls]) {
-      expect(call[1]).toEqual({ id: "planner-feedback", duration: Infinity, closeButton: true });
+    const calls = [
+      ...vi.mocked(toast.success).mock.calls,
+      ...vi.mocked(toast.error).mock.calls,
+    ];
+    for (const call of calls) {
+      expect(call[1]).toEqual({
+        id: "planner-feedback",
+        duration: Infinity,
+        closeButton: true,
+      });
     }
   });
 

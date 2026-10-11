@@ -8,7 +8,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { plannerNotice } from "./planner-notice";
+import { plannerNotice } from "@/features/planner/planner-notice";
 import type { PlannerWorkUnit } from "@/features/planner/calendar-surface.types";
 import type { Goal } from "@/lib/goals/types";
 import { dateIsInWindow } from "@/lib/planner/dates";

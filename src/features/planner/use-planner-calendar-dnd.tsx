@@ -178,7 +178,9 @@ export function usePlannerCalendarDnd({
         if (!currentDay || currentDay === resolution.nextDate) {
           return unchanged;
         }
-        if (!rescheduleCalendarTask) return unchanged;
+        if (!rescheduleCalendarTask) {
+          return unchanged;
+        }
         void rescheduleCalendarTask(resolution.entry, resolution.nextDate);
         return `Moving ${label} to ${getDragDayLabel(resolution.nextDate)}.`;
       }

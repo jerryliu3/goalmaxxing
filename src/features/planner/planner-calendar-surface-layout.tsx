@@ -124,8 +124,8 @@ export interface PlannerCalendarSurfaceLayoutProps {
   getDragDayLabel: (day: string) => string;
   renderEntryDragOverlay: (entryKey: string) => ReactNode;
   handleDndEntryDragStart: (entryKey: string) => void;
-  handleDndEntryDragOver: (entryKey: string, target: PlannerDragTarget) => string | void;
-  handleDndEntryDragEnd: (entryKey: string, target: PlannerDragTarget) => string | void;
+  handleDndEntryDragOver: (entryKey: string, target: PlannerDragTarget) => void;
+  handleDndEntryDragEnd: (entryKey: string, target: PlannerDragTarget) => string;
   handleDndEntryDragCancel: (entryKey: string | null) => void;
   focusedDay: string;
   focusedDayEntries: PlannerDayDetailEntry[];

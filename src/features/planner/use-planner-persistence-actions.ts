@@ -3,7 +3,7 @@
 import type { LoadPlannerContextOptions, PlannerContextLoadResult } from "@/features/planner/use-planner-context-loader";
 
 import { useCallback, useState } from "react";
-import { plannerNotice } from "./planner-notice";
+import { plannerNotice } from "@/features/planner/planner-notice";
 import type {
   PlannerContextPayload,
   PlannerErrorPayload,

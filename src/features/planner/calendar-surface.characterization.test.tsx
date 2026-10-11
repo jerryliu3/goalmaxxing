@@ -38,9 +38,10 @@ const completionMutationMock = vi.hoisted(() =>
 );
 
 vi.mock("sonner", () => ({
-  toast: { dismiss: vi.fn(),
+  toast: {
     success: (...args: unknown[]) => toastSuccessMock(...args),
     error: (...args: unknown[]) => toastErrorMock(...args),
+    dismiss: vi.fn(),
   },
 }));
 

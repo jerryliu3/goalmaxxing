@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback } from "react";
-import { plannerNotice } from "./planner-notice";
+import { plannerNotice } from "@/features/planner/planner-notice";
 import type { PlannerDayDetailEntry } from "@/features/planner/calendar-surface.types";
 import type { MoveSourceCandidate } from "@/features/planner/planner-move-source-options";
 

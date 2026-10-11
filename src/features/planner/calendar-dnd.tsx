@@ -99,7 +99,8 @@ interface PlannerDndProviderProps {
     entryKey: string,
     target: PlannerDragTarget
   ) => void;
-  onEntryDragEnd: (entryKey: string, target: PlannerDragTarget) => string | void;
+  /** Returns the screen-reader announcement for the drop's actual outcome. */
+  onEntryDragEnd: (entryKey: string, target: PlannerDragTarget) => string | undefined;
   onEntryDragCancel: (entryKey: string | null) => void;
 }
 
