@@ -71,6 +71,7 @@ import { usePlannerDraftCommands } from "@/features/planner/use-planner-draft-co
 import { usePlannerCalendarDnd } from "@/features/planner/use-planner-calendar-dnd";
 import { getApiErrorMessage, getJson } from "@/lib/api/client";
 import { toast } from "sonner";
+import { plannerNotice } from "@/features/planner/planner-notice";
 import { plannerTaskIdFromEntry } from "@/features/planner/calendar-task-entries";
 import { usePlannerContextLoader } from "@/features/planner/use-planner-context-loader";
 import { usePlannerSetup } from "@/features/planner/use-planner-setup";
@@ -301,6 +302,11 @@ export function CalendarSurface({
     calendarHorizontalAlignmentKeyRef,
     isDayPreviewSurfaceTarget,
   } = useCalendarSurfaceInteractionRefs();
+
+  useEffect(() => {
+    if (activeTab !== "calendar") plannerNotice.dismiss();
+    return () => plannerNotice.dismiss();
+  }, [activeTab]);
 
   const loadContext = usePlannerContextLoader({
     activeTab,
@@ -677,7 +683,7 @@ export function CalendarSurface({
       ));
       if (!move || !localEntry?.activeItem || goalSpansOtherMonths) {
         if (!context) {
-          toast.error("Planner context is unavailable.");
+          plannerNotice.error("Planner context is unavailable.");
           return false;
         }
         let discoveryEndMonth = monthFromDate(targetDate);
@@ -708,7 +714,7 @@ export function CalendarSurface({
             }
           );
         } catch (error) {
-          toast.error(
+          plannerNotice.error(
             getApiErrorMessage(error, "Planned sessions could not be loaded.")
           );
           return false;
@@ -720,7 +726,7 @@ export function CalendarSurface({
         });
       }
       if (!move) {
-        toast.error("This goal has no incomplete planned session available to move here.");
+        plannerNotice.error("This goal has no incomplete planned session available to move here.");
         return false;
       }
       if (expandedContext) {
@@ -750,7 +756,7 @@ export function CalendarSurface({
               }).entryByKey.get(`${goalId}:${move.unitKey}`)
             : undefined;
         if (!activeItem || !sourceUnit || !sourceEntry) {
-          toast.error("That planned session is no longer available.");
+          plannerNotice.error("That planned session is no longer available.");
           return false;
         }
         setContext(loadedContext);
@@ -769,7 +775,7 @@ export function CalendarSurface({
         return true;
       }
       if (!localEntry?.activeItem) {
-        toast.error("That planned session is not available in this calendar draft.");
+        plannerNotice.error("That planned session is not available in this calendar draft.");
         return false;
       }
       return queueDraftMoveCommand({
@@ -1018,12 +1024,12 @@ export function CalendarSurface({
   const confirmStagedDraftMove = useCallback(
     async (entry: PlannerDayDetailEntry, day: string) => {
       if (!context) {
-        toast.error("Planner context is unavailable.");
+        plannerNotice.error("Planner context is unavailable.");
         return;
       }
       const resolvedMove = resolveStagedDraftMove(entry, day);
       if (!resolvedMove) {
-        toast.error("This draft move is no longer available.");
+        plannerNotice.error("This draft move is no longer available.");
         return;
       }
       setMutationLoadingKey(entry.key);
@@ -1047,9 +1053,9 @@ export function CalendarSurface({
           setDraftPreview(null);
           setDraftPreviewWindow(null);
         }
-        toast.success("Session move saved.");
+        plannerNotice.success("Session move saved.");
       } catch (error) {
-        toast.error(
+        plannerNotice.error(
           error instanceof Error ? error.message : "The session could not be moved."
         );
       } finally {
@@ -1061,7 +1067,7 @@ export function CalendarSurface({
   const cancelStagedDraftMove = useCallback(
     (entry: PlannerDayDetailEntry) => {
       if (!canConfirmDraftMove(entry)) {
-        toast.error("This draft move is no longer available.");
+        plannerNotice.error("This draft move is no longer available.");
         return;
       }
       clearDraftMoveCommands([`${entry.originalGoalId}:${entry.unitKey}`]);

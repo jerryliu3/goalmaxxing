@@ -6,8 +6,8 @@ import { usePlannerMoveSessionDialog } from "@/features/planner/use-planner-move
 const toastSuccessMock = vi.fn();
 const toastErrorMock = vi.fn();
 
-vi.mock("sonner", () => ({
-  toast: {
+vi.mock("@/features/planner/planner-notice", () => ({
+  plannerNotice: {
     success: (...args: unknown[]) => toastSuccessMock(...args),
     error: (...args: unknown[]) => toastErrorMock(...args),
   },

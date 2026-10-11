@@ -14,8 +14,8 @@ vi.mock("@/lib/api/client", async (importOriginal) => {
   };
 });
 
-vi.mock("sonner", () => ({
-  toast: {
+vi.mock("@/features/planner/planner-notice", () => ({
+  plannerNotice: {
     error: vi.fn(),
     success: vi.fn(),
     warning: toastWarningMock,

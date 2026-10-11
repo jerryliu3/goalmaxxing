@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, type Dispatch } from "react";
-import { toast } from "sonner";
+import { plannerNotice } from "@/features/planner/planner-notice";
 import {
   draftCommandReducer,
   selectDraftCommands,
@@ -234,9 +234,9 @@ export function usePlannerPreviewSession({
         });
         if (!prospectiveWindow.ok) {
           if (prospectiveWindow.code === "too_wide") {
-            toast.error(PLANNER_DRAFT_WINDOW_TOO_WIDE_MESSAGE);
+            plannerNotice.error(PLANNER_DRAFT_WINDOW_TOO_WIDE_MESSAGE);
           } else {
-            toast.error("Those session moves cannot fit in the current draft window.");
+            plannerNotice.error("Those session moves cannot fit in the current draft window.");
           }
           return { moveCount: 0, movedEntryKeys: [] as string[] };
         }

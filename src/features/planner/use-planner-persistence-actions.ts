@@ -3,7 +3,7 @@
 import type { LoadPlannerContextOptions, PlannerContextLoadResult } from "@/features/planner/use-planner-context-loader";
 
 import { useCallback, useState } from "react";
-import { toast } from "sonner";
+import { plannerNotice } from "@/features/planner/planner-notice";
 import type {
   PlannerContextPayload,
   PlannerErrorPayload,
@@ -93,12 +93,12 @@ export function usePlannerPersistenceActions({
       return false;
     }
     if (!draftSaveWindow) {
-      toast.error(plannerDraftWindowUnavailableMessage(draftSaveWindowResult));
+      plannerNotice.error(plannerDraftWindowUnavailableMessage(draftSaveWindowResult));
       return false;
     }
     const expectedDigest = context.revisions.scheduleDigest;
     if (!expectedDigest) {
-      toast.error("Planner state is stale. Refresh and regenerate the preview.");
+      plannerNotice.error("Planner state is stale. Refresh and regenerate the preview.");
       return false;
     }
 
@@ -132,7 +132,7 @@ export function usePlannerPersistenceActions({
             draftCommands: draftSaveCommands,
           });
         } catch (error) {
-          toast.error(getApiErrorMessage(error, "Planner save failed."));
+          plannerNotice.error(getApiErrorMessage(error, "Planner save failed."));
           return false;
         }
       } else {
@@ -171,7 +171,7 @@ export function usePlannerPersistenceActions({
         }
         if (!savePreview) {
           if (!refreshPolicy) {
-            toast.error("Preview is unavailable. Regenerate before saving.");
+            plannerNotice.error("Preview is unavailable. Regenerate before saving.");
             return false;
           }
           savePreview = await requestPreviewForWindow({
@@ -192,13 +192,13 @@ export function usePlannerPersistenceActions({
           }
         }
         if (!savePreview) {
-          toast.error("Preview is unavailable. Regenerate before saving.");
+          plannerNotice.error("Preview is unavailable. Regenerate before saving.");
           return false;
         }
         const publishBlockedByElapsedWindow =
           getWindowState(draftSaveWindow, context.asOfDate) === "historical";
         if (publishBlockedByElapsedWindow || !savePreview.solver.publishable) {
-          toast.error(nonPublishablePreviewMessage(savePreview));
+          plannerNotice.error(nonPublishablePreviewMessage(savePreview));
           return false;
         }
         const saveRequestBody = buildPlannerSaveRequestBody({
@@ -223,12 +223,12 @@ export function usePlannerPersistenceActions({
                 )
               : [];
             const detailSuffix = issueCodes.length > 0 ? ` (${issueCodes.join(", ")})` : "";
-            toast.error(
+            plannerNotice.error(
               `${error.message ?? "Planner save is currently blocked."}${detailSuffix}`
             );
             return false;
           }
-          toast.error(getApiErrorMessage(error, "Planner save failed."));
+          plannerNotice.error(getApiErrorMessage(error, "Planner save failed."));
           return false;
         }
       }
@@ -245,14 +245,14 @@ export function usePlannerPersistenceActions({
             "Plan saved, but calendar refresh timed out. Please refresh the page.",
         });
         if (refreshed === "failed") {
-          toast.warning(
+          plannerNotice.warning(
             "Plan saved. Calendar reload is temporarily unavailable, but the draft is no longer pending."
           );
           return true;
         }
-        toast.success(payload.replayed ? "Save replayed." : "Plan saved.");
+        plannerNotice.success(payload.replayed ? "Save replayed." : "Plan saved.");
       } catch (error) {
-        toast.warning(
+        plannerNotice.warning(
           error instanceof Error
             ? `Plan saved. ${error.message}`
             : "Plan saved. Calendar reload is temporarily unavailable."
@@ -286,7 +286,7 @@ export function usePlannerPersistenceActions({
     }
     const expectedDigest = context.revisions.scheduleDigest;
     if (!expectedDigest) {
-      toast.error("Planner state is stale. Refresh and try again.");
+      plannerNotice.error("Planner state is stale. Refresh and try again.");
       return;
     }
     setResetLoading(true);
@@ -297,7 +297,7 @@ export function usePlannerPersistenceActions({
           expectedDigest,
         });
       } catch (error) {
-        toast.error(getApiErrorMessage(error, "Planner month could not be reset."));
+        plannerNotice.error(getApiErrorMessage(error, "Planner month could not be reset."));
         return;
       }
       try {
@@ -311,12 +311,12 @@ export function usePlannerPersistenceActions({
           timeoutMessage: "Plan reset, but calendar refresh timed out. Please refresh the page.",
         });
         if (refreshed === "failed") {
-          toast.error("Plan reset, but calendar refresh failed. Please refresh the page.");
+          plannerNotice.error("Plan reset, but calendar refresh failed. Please refresh the page.");
           return;
         }
-        toast.success("Plan reset.");
+        plannerNotice.success("Plan reset.");
       } catch (error) {
-        toast.error(
+        plannerNotice.error(
           error instanceof Error
             ? error.message
             : "Plan reset, but calendar refresh failed. Please refresh the page."
@@ -338,7 +338,7 @@ export function usePlannerPersistenceActions({
     }
     const expectedDigest = context.revisions.scheduleDigest;
     if (!expectedDigest) {
-      toast.error("Planner state is stale. Refresh and try again.");
+      plannerNotice.error("Planner state is stale. Refresh and try again.");
       return;
     }
     const confirmed = window.confirm(
@@ -373,18 +373,18 @@ export function usePlannerPersistenceActions({
           "Full reset ran, but calendar refresh timed out. Please refresh the page.",
       });
       if (refreshed === "failed") {
-        toast.error("Full reset ran, but calendar refresh failed. Please refresh the page.");
+        plannerNotice.error("Full reset ran, but calendar refresh failed. Please refresh the page.");
         return;
       }
       const appliedScopeCount =
         typeof payload.scopeCount === "number" && payload.scopeCount > 0
           ? payload.scopeCount
           : scopeMonths.length;
-      toast.success(
+      plannerNotice.success(
         `Full reset complete for ${appliedScopeCount} month${appliedScopeCount === 1 ? "" : "s"}.`
       );
     } catch (error) {
-      toast.error(getApiErrorMessage(error, "Full planner reset failed."));
+      plannerNotice.error(getApiErrorMessage(error, "Full planner reset failed."));
     } finally {
       setFullResetLoading(false);
     }
@@ -403,7 +403,7 @@ export function usePlannerPersistenceActions({
       }
       const expectedDigest = context.revisions.scheduleDigest;
       if (!expectedDigest) {
-        toast.error("Planner state is stale. Refresh and try again.");
+        plannerNotice.error("Planner state is stale. Refresh and try again.");
         return;
       }
       const selectionLabel = formatPlannerResetGoalSelectionLabel(goals);
@@ -444,7 +444,7 @@ export function usePlannerPersistenceActions({
             "Goal reset ran, but calendar refresh timed out. Please refresh the page.",
         });
         if (refreshed === "failed") {
-          toast.error("Goal reset ran, but calendar refresh failed. Please refresh the page.");
+          plannerNotice.error("Goal reset ran, but calendar refresh failed. Please refresh the page.");
           return;
         }
         const appliedScopeCount =
@@ -455,13 +455,13 @@ export function usePlannerPersistenceActions({
           typeof payload.deletedCount === "number" ? payload.deletedCount : 0;
         const goalCount =
           typeof payload.goalCount === "number" ? payload.goalCount : goals.length;
-        toast.success(
+        plannerNotice.success(
           deletedCount > 0
             ? `Reset ${goalCount} goal${goalCount === 1 ? "" : "s"} across ${appliedScopeCount} month${appliedScopeCount === 1 ? "" : "s"} (${deletedCount} session${deletedCount === 1 ? "" : "s"} cleared).`
             : `No scheduled sessions to clear for the selected goal${goalCount === 1 ? "" : "s"}.`
         );
       } catch (error) {
-        toast.error(getApiErrorMessage(error, "Goal planner reset failed."));
+        plannerNotice.error(getApiErrorMessage(error, "Goal planner reset failed."));
       } finally {
         setGoalResetLoading(false);
       }
@@ -480,7 +480,7 @@ export function usePlannerPersistenceActions({
       return;
     }
     if (hasDraftSession) {
-      toast.error("Save or undo preview changes before rebuilding schedule.");
+      plannerNotice.error("Save or undo preview changes before rebuilding schedule.");
       return;
     }
     setRebuildLoading(true);
@@ -498,12 +498,12 @@ export function usePlannerPersistenceActions({
           "Schedule rebuild ran, but calendar refresh timed out. Please refresh the page.",
       });
       if (refreshed === "failed") {
-        toast.error("Schedule rebuild ran, but calendar refresh failed. Please refresh the page.");
+        plannerNotice.error("Schedule rebuild ran, but calendar refresh failed. Please refresh the page.");
         return;
       }
-      toast.success("Schedule rebuilt.");
+      plannerNotice.success("Schedule rebuilt.");
     } catch (error) {
-      toast.error(getApiErrorMessage(error, "Schedule rebuild failed."));
+      plannerNotice.error(getApiErrorMessage(error, "Schedule rebuild failed."));
     } finally {
       setRebuildLoading(false);
     }
@@ -514,7 +514,7 @@ export function usePlannerPersistenceActions({
       return;
     }
     clearDraftSession();
-    toast.success("Preview changes reverted to the saved baseline.");
+    plannerNotice.success("Preview changes reverted to the saved baseline.");
   }, [clearDraftSession, hasDraftSession]);
 
   return {

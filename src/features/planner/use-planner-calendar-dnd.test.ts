@@ -255,3 +255,34 @@ describe("usePlannerCalendarDnd", () => {
     expect(rescheduleCalendarTask).not.toHaveBeenCalled();
   });
 });
+
+describe("drag outcome feedback", () => {
+  it.each([true, false])("announces the move guard result (%s)", (accepted) => {
+    const entry = buildPlannerDayEntry();
+    const queue = vi.fn(() => accepted);
+    const pointerPressActiveRef = { current: true };
+    const { result } = renderHook(() =>
+      usePlannerCalendarDnd({
+        entryByKey: new Map([[entry.key, entry]]),
+        entryDayByKey: new Map([[entry.key, "2026-10-11"]]),
+        getEntriesForDay: () => [entry],
+        getEntryGoalFirstTitleWithTime,
+        setPreviewEntryOrderByDay: vi.fn(),
+        queueDraftMoveCommand: queue,
+        clearHoverPreviewTimer: vi.fn(),
+        pointerPressActiveRef,
+      })
+    );
+    let announcement = "";
+    act(() => {
+      announcement = result.current.handleDndEntryDragEnd(entry.key, {
+        type: "day",
+        day: "2026-10-12",
+      });
+    });
+    expect(announcement).toContain(accepted ? "Move staged" : "Move blocked");
+    expect(announcement).not.toContain("Dropped");
+    expect(queue).toHaveBeenCalledTimes(1);
+    expect(pointerPressActiveRef.current).toBe(false);
+  });
+});

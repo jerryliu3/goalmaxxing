@@ -8,7 +8,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { toast } from "sonner";
+import { plannerNotice } from "@/features/planner/planner-notice";
 import type { PlannerWorkUnit } from "@/features/planner/calendar-surface.types";
 import type { Goal } from "@/lib/goals/types";
 import { dateIsInWindow } from "@/lib/planner/dates";
@@ -153,7 +153,7 @@ export function UnscheduledDraftMoveProvider({
           localMove: selectMove(goal.id, targetDate),
         });
         if (moved) {
-          toast.success(
+          plannerNotice.success(
             "Session moved into the plan draft. Save the plan to confirm it."
           );
         }

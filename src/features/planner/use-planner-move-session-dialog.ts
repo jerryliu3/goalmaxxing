@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback } from "react";
-import { toast } from "sonner";
+import { plannerNotice } from "@/features/planner/planner-notice";
 import type { PlannerDayDetailEntry } from "@/features/planner/calendar-surface.types";
 import type { MoveSourceCandidate } from "@/features/planner/planner-move-source-options";
 
@@ -28,18 +28,18 @@ export function usePlannerMoveSessionDialog({
 }: UsePlannerMoveSessionDialogArgs) {
   const submitMoveDialog = useCallback(() => {
     if (!moveDialogDay || !isValidIsoDate(moveDialogDay)) {
-      toast.error("Select a valid destination date.");
+      plannerNotice.error("Select a valid destination date.");
       return;
     }
     if (!effectiveMoveDialogSourceEntryKey) {
-      toast.error("Select a scheduled date to move from.");
+      plannerNotice.error("Select a scheduled date to move from.");
       return;
     }
     const sourceOption = moveDialogSourceOptions.find(
       (option) => option.entryKey === effectiveMoveDialogSourceEntryKey
     );
     if (!sourceOption) {
-      toast.error("Selected source session is no longer available.");
+      plannerNotice.error("Selected source session is no longer available.");
       return;
     }
     const moved = queueDraftMoveCommand({
@@ -51,7 +51,7 @@ export function usePlannerMoveSessionDialog({
       return;
     }
     closeMoveDialog();
-    toast.success("Move staged. Save plan to persist.");
+    plannerNotice.success("Move staged. Save plan to persist.");
   }, [
     closeMoveDialog,
     effectiveMoveDialogSourceEntryKey,
