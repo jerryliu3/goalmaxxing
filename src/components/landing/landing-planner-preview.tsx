@@ -1096,14 +1096,14 @@ export function LandingPlannerPreview() {
   };
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-col items-end gap-2">
-        <div className="relative w-fit pt-3">
+    <div className="min-w-0 max-w-full space-y-3">
+      <div className="flex min-w-0 flex-col items-stretch gap-2 sm:items-end">
+        <div className="relative max-w-full self-end pt-3">
           <LandingTryMeHint />
           <div
             role="radiogroup"
             aria-label="Planner demo mode"
-            className="inline-flex rounded-lg border bg-muted/80 p-0.5 text-xs"
+            className="inline-flex max-w-full flex-wrap rounded-lg border bg-muted/80 p-0.5 text-xs"
           >
             {plannerDemoModes.map((option) => {
               const selected = mode === option.value;
@@ -1128,15 +1128,15 @@ export function LandingPlannerPreview() {
         </div>
         <p
           aria-live="polite"
-          className="max-w-md whitespace-nowrap text-right text-sm text-muted-foreground"
+          className="w-full min-w-0 text-right text-sm text-pretty text-muted-foreground sm:max-w-md"
         >
           {plannerDemoModeCopy[mode]}
         </p>
       </div>
-    <Card ref={previewRef} className="overflow-hidden border shadow-sm">
+    <Card ref={previewRef} className="min-w-0 max-w-full overflow-hidden border shadow-sm">
       <div className="h-2 w-full bg-gradient-to-r from-primary via-primary/70 to-gain" />
       <CardHeader className="relative z-30 pb-2">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2">
           <div className="flex min-w-0 flex-1 items-center gap-2">
             <CardTitle className="shrink-0 text-base">{planTitle}</CardTitle>
             <div
@@ -1154,7 +1154,7 @@ export function LandingPlannerPreview() {
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2" aria-hidden="true">
-            <div className="flex min-w-[5.75rem] justify-end">
+            <div className="flex justify-end sm:min-w-[5.75rem]">
               {showSavePlan ? (
                 <div
                   data-demo-save-plan
@@ -1560,7 +1560,7 @@ export function LandingPlannerPreview() {
                       data-demo-partner-day-preview
                       initial={reducedMotion ? false : { y: 6 }}
                       animate={{ y: 0 }}
-                      className="absolute top-0 right-0 z-10 max-w-sm rounded-xl border border-border bg-muted/70 p-3 shadow-sm"
+                      className="absolute top-0 right-0 z-10 w-full max-w-sm rounded-xl border border-border bg-muted/70 p-3 shadow-sm"
                     >
                       <div className="flex items-center justify-between gap-3">
                         <p className="text-[10px] font-semibold text-foreground">
@@ -1599,7 +1599,7 @@ export function LandingPlannerPreview() {
                       data-demo-partner-day-preview
                       initial={reducedMotion ? false : { y: 6 }}
                       animate={{ y: 0 }}
-                      className="mt-3 ml-auto max-w-sm rounded-xl border border-border bg-muted/70 p-3 shadow-sm"
+                      className="mt-3 ml-auto w-full max-w-sm rounded-xl border border-border bg-muted/70 p-3 shadow-sm"
                     >
                       <div className="flex items-center justify-between gap-3">
                         <p className="text-[10px] font-semibold text-foreground">
@@ -1629,7 +1629,7 @@ export function LandingPlannerPreview() {
                   data-demo-day-preview
                   initial={reducedMotion ? false : { y: 6 }}
                   animate={{ y: 0 }}
-                  className="mt-3 ml-auto max-w-sm rounded-xl border border-border bg-muted/70 p-3 shadow-sm"
+                  className="mt-3 ml-auto w-full max-w-sm rounded-xl border border-border bg-muted/70 p-3 shadow-sm"
                 >
                   <div className="flex items-center justify-between gap-3">
                     <p className="text-[10px] font-semibold text-foreground">
@@ -1658,7 +1658,7 @@ export function LandingPlannerPreview() {
                   data-demo-duo-day-preview
                   initial={reducedMotion ? false : { y: 6 }}
                   animate={{ y: 0 }}
-                  className="mt-3 ml-auto max-w-sm rounded-xl border border-border bg-muted/70 p-3 shadow-sm"
+                  className="mt-3 ml-auto w-full max-w-sm rounded-xl border border-border bg-muted/70 p-3 shadow-sm"
                 >
                   <div className="flex items-center justify-between gap-3">
                     <p className="text-[10px] font-semibold text-foreground">
