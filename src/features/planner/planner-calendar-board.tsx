@@ -79,7 +79,7 @@ export interface PlannerCalendarBoardProps {
     entryKey: string,
     target: PlannerDragTarget
   ) => void;
-  onEntryDragEnd: (entryKey: string, target: PlannerDragTarget) => string | undefined;
+  onEntryDragEnd: (entryKey: string, target: PlannerDragTarget) => string | void;
   onEntryDragCancel: (entryKey: string | null) => void;
   focusedDay: string;
   focusedDayEntries: PlannerDayDetailEntry[];
