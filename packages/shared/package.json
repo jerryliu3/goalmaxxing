@@ -55,7 +55,8 @@
     "./coach/check-in": "./src/coach/check-in.ts",
     "./coach/use-conversations": "./src/coach/use-conversations.ts",
     "./coach/conversation-state": "./src/coach/conversation-state.ts",
-    "./coach/use-check-in": "./src/coach/use-check-in.ts"
+    "./coach/use-check-in": "./src/coach/use-check-in.ts",
+    "./goals/name": "./src/goals/name.ts"
   },
   "dependencies": {
     "date-fns": "^4.4.0",

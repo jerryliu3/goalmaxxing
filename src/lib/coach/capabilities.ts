@@ -1,7 +1,8 @@
+import { MAX_GOAL_NAME_LENGTH, goalNameSchema } from "@cadence/shared/goals/name";
 import { z } from "zod";
 const title = z.string().trim().min(1).max(160);
 export const coachGoalDraftSchema = z.object({
-  title: z.string().trim().min(1).max(120), description: z.string().max(2000).optional(),
+  title: goalNameSchema, description: z.string().max(2000).optional(),
   frequency_type: z.enum(["recurring", "fixed_milestones"]),
   recurrence_interval: z.enum(["daily", "weekly", "monthly"]).nullable(),
   target_basis: z.enum(["period", "lifetime"]), target_count: z.number().int().positive().max(1000),
@@ -24,7 +25,7 @@ Return proposals as an array of objects. Each object must match one of:
 {"kind":"completion","title":"...","goalId":"known goal UUID","date":"YYYY-MM-DD","completed":true or false}, today or past only. Canonical linked completion rules apply; recording may move an available session to that date.
 {"kind":"task_move","title":"...","taskId":"known one-off task UUID","date":"YYYY-MM-DD"}.
 {"kind":"task_completion","title":"...","taskId":"known one-off task UUID","completed":true or false}.
-{"kind":"create_goal","title":"...","goal":{"title":"...","frequency_type":"recurring or fixed_milestones","recurrence_interval":"daily, weekly, monthly, or null","target_basis":"period or lifetime","target_count":integer,"start_date":"YYYY-MM-DD","end_date":"YYYY-MM-DD or null"},"linkedTargetGoalId":"optional known owned goal UUID"}. Ask questions if dates, cadence or target are not understood; never invent a user's commitment. Goals and the optional link are one reviewed action; scheduling is separate.
+{"kind":"create_goal","title":"...","goal":{"title":"...","frequency_type":"recurring or fixed_milestones","recurrence_interval":"daily, weekly, monthly, or null","target_basis":"period or lifetime","target_count":integer,"start_date":"YYYY-MM-DD","end_date":"YYYY-MM-DD or null"},"linkedTargetGoalId":"optional known owned goal UUID"}. Use at most ${MAX_GOAL_NAME_LENGTH} characters for the goal name. Ask questions if dates, cadence or target are not understood; never invent a user's commitment. Goals and the optional link are one reviewed action; scheduling is separate.
 {"kind":"preference","title":"...","restWeekdays":[0-6, Sunday=0]}, only when the user explicitly asks to change default rest days. This does not replan existing placements.
 If a planner draft is unsaved or timezone is unconfirmed, explain what the user needs to resolve before applying date-dependent changes. No destructive/social/external actions are available. Suggestions may be rejected by canonical validation; do not promise their feasibility.`;
 
@@ -38,7 +39,7 @@ export const coachProposalResponseSchema = {
     goalId: { type: "STRING" }, taskId: { type: "STRING" }, date: { type: "STRING" }, completed: { type: "BOOLEAN" },
     restWeekdays: { type: "ARRAY", items: { type: "INTEGER" } }, linkedTargetGoalId: { type: "STRING" },
     goal: { type: "OBJECT", properties: {
-      title: { type: "STRING" }, description: { type: "STRING" }, frequency_type: { type: "STRING", enum: ["recurring", "fixed_milestones"] },
+      title: { type: "STRING", maxLength: MAX_GOAL_NAME_LENGTH }, description: { type: "STRING" }, frequency_type: { type: "STRING", enum: ["recurring", "fixed_milestones"] },
       recurrence_interval: { type: "STRING", nullable: true, enum: ["daily", "weekly", "monthly"] },
       target_basis: { type: "STRING", enum: ["period", "lifetime"] }, target_count: { type: "INTEGER" },
       start_date: { type: "STRING" }, end_date: { type: "STRING", nullable: true }, milestone_names: { type: "ARRAY", items: { type: "STRING" } },

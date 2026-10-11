@@ -1,3 +1,4 @@
+import { goalNameValidationError } from "@cadence/shared/goals/name";
 import { toLocalDateString } from "@/lib/dates/day";
 import {
   type CategorySelection,
@@ -318,14 +319,14 @@ export function validateGoalCreationFieldErrors(
   fields: GoalCreationFields,
   options?: {
     completedCount?: number;
+    existingTitle?: string;
   },
 ): string[] {
   const errors: string[] = [];
   const parsedTarget = parsePositiveTargetCount(fields.target_count);
 
-  if (!fields.title.trim()) {
-    errors.push("Title is required.");
-  }
+  const nameError = goalNameValidationError(fields.title, options?.existingTitle);
+  if (nameError) errors.push(nameError);
 
   if (fields.frequency_type === "recurring" && !fields.recurrence_interval) {
     errors.push("Recurring goals require a frequency.");
@@ -431,10 +432,12 @@ export function getGoalCreationValidationFeedback(
     asOfDate?: string;
     completedCount?: number;
     currentPeriodCompletedCount?: number;
+    existingTitle?: string;
   },
 ): { validationError: string | null; validationWarning: string | null } {
   const fieldErrors = validateGoalCreationFieldErrors(fields, {
     completedCount: options?.completedCount,
+    existingTitle: options?.existingTitle,
   });
   if (fieldErrors.length > 0) {
     return { validationError: fieldErrors[0] ?? null, validationWarning: null };

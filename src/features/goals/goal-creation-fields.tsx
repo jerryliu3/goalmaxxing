@@ -1,5 +1,6 @@
 "use client";
 
+import { MAX_GOAL_NAME_LENGTH, goalNameLength } from "@cadence/shared/goals/name";
 import { ChevronDown, ChevronUp, Link2 } from "lucide-react";
 import { endOfMonth, endOfYear, format, startOfMonth, startOfYear } from "date-fns";
 import { type ReactNode, useState } from "react";
@@ -153,12 +154,26 @@ export function GoalCreationFieldControls({
           <Label htmlFor="goal-title">Name</Label>
           <Input
             id="goal-title"
+            aria-describedby={isPlannerTask ? undefined : "goal-name-limit"}
             value={fields.title}
             onChange={(event) => onPatch({ title: event.target.value })}
             placeholder={titlePlaceholder}
             className="h-8 text-sm"
             required
           />
+          {!isPlannerTask && (
+            <p
+              id="goal-name-limit"
+              className={cn(
+                "text-xs",
+                goalNameLength(fields.title) > MAX_GOAL_NAME_LENGTH
+                  ? "text-destructive"
+                  : "text-muted-foreground"
+              )}
+            >
+              {goalNameLength(fields.title)}/{MAX_GOAL_NAME_LENGTH} characters
+            </p>
+          )}
         </div>
         {isPlannerTask ? null : (
           <div className="space-y-2 sm:justify-self-end">
