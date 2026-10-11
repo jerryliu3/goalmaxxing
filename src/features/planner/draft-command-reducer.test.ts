@@ -5,6 +5,8 @@ import {
   selectDraftCommands,
 } from "@/features/planner/draft-command-reducer";
 
+import { buildPlannerDayEntry, buildPlannerWorkUnit } from "./test-fixtures";
+
 describe("draftCommandReducer remove_entries", () => {
   it("removes all command kinds for targeted entries only", () => {
     let state = initialDraftCommandState;
@@ -75,5 +77,31 @@ describe("draftCommandReducer global commands", () => {
       scheduledDate: "2026-09-02",
       sourceDate: "2026-08-03",
     });
+  });
+});
+
+
+describe("draft move source lifetime", () => {
+  const source = { entry: buildPlannerDayEntry(), unit: buildPlannerWorkUnit() };
+  const action = {
+    type: "upsert_move" as const, goalId: "goal-1", unitKey: "unit-1",
+    sourceDate: "2026-08-01", scheduledDate: "2026-08-06", source,
+  };
+
+  it("retains the original source when a draft moves again", () => {
+    const state = draftCommandReducer(initialDraftCommandState, action);
+    const next = draftCommandReducer(state, { ...action, scheduledDate: "2026-08-07",
+      source: { ...source, entry: buildPlannerDayEntry({ goalTitle: "Changed" }) } });
+    expect(next.moveSources["goal-1:unit-1"]).toEqual(source);
+    expect(next.commands[0]).not.toHaveProperty("source");
+  });
+
+  it.each([
+    { type: "remove_kind" as const, kind: "move_item" as const, goalId: "goal-1", unitKey: "unit-1" },
+    { type: "remove_entries" as const, entries: [{ goalId: "goal-1", unitKey: "unit-1" }] },
+    { type: "clear" as const },
+  ])("releases source metadata when a move is removed ($type)", actionToRemove => {
+    const state = draftCommandReducer(initialDraftCommandState, action);
+    expect(draftCommandReducer(state, actionToRemove).moveSources).toEqual({});
   });
 });

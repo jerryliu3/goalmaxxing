@@ -141,6 +141,7 @@ export function usePlannerDraftCommands({
         unitKey: entry.unitKey,
         scheduledDate: planned.scheduledDate,
         sourceDate,
+        source: { entry, unit: baselineUnit },
       });
       if (currentScopeMonth) {
         const prospectiveWindow = tryBuildPlannerDraftSaveWindow({
@@ -164,6 +165,7 @@ export function usePlannerDraftCommands({
         unitKey: entry.unitKey,
         scheduledDate: planned.scheduledDate,
         sourceDate,
+        source: { entry, unit: baselineUnit },
       });
       return true;
     },
