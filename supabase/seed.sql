@@ -586,31 +586,80 @@ where frequency_type = 'recurring'::public.goal_frequency_type
   and target_basis = 'period'::public.goal_target_basis
   and target_count is null;
 
-with onboarding_defaults as (
+-- Signup already inserted a random-id copy of the starter mix. Replace it
+-- with stable fixture ids so the demo account matches a new signup once.
+delete from public.planner_tasks
+where owner_id = '44444444-4444-4444-8444-444444444444';
+
+delete from public.goals
+where owner_id = '44444444-4444-4444-8444-444444444444';
+
+with anchor as (
+  select private.local_today_for_timezone('UTC') as start_date
+)
+insert into public.planner_tasks (
+  id,
+  owner_id,
+  title,
+  scheduled_date,
+  completed_at,
+  is_deleted
+)
+select
+  task.id,
+  '44444444-4444-4444-8444-444444444444',
+  task.title,
+  anchor.start_date,
+  null,
+  false
+from anchor
+cross join (
+  values
+    ('10000000-0000-4000-8000-000000000041'::uuid, 'Finish onboarding'::text),
+    ('10000000-0000-4000-8000-000000000042'::uuid, 'Create your first goal'::text)
+) as task (id, title)
+on conflict (id) do update
+set
+  title = excluded.title,
+  scheduled_date = excluded.scheduled_date,
+  completed_at = excluded.completed_at,
+  is_deleted = excluded.is_deleted,
+  updated_at = now();
+
+with anchor as (
+  select private.local_today_for_timezone('UTC') as start_date
+),
+onboarding_defaults as (
   select *
   from (
     values
       (
         '10000000-0000-4000-8000-000000000031'::uuid,
-        'Create your Goalmaxxing account'::text,
-        'Complete profile basics and confirm your planner preferences.'::text,
-        'Personal'::text,
-        'personal'::text,
-        '#6366f1'::text,
-        current_date,
-        current_date + 7,
-        array['Account setup complete']::text[]
+        'Take a 10-minute walk'::text,
+        'A weekly walk you can move to another day in the same week.'::text,
+        'Health'::text,
+        'health'::text,
+        '#ffa583'::text,
+        'recurring'::public.goal_frequency_type,
+        'weekly'::public.recurrence_interval,
+        1,
+        'period'::public.goal_target_basis,
+        null::text[],
+        28
       ),
       (
         '10000000-0000-4000-8000-000000000032'::uuid,
-        'Create your first goal'::text,
-        'Use New Goal + to add one real goal you want to complete this week.'::text,
+        'Cook a new meal'::text,
+        'Choose a recipe, shop for the ingredients, and cook it.'::text,
         'Personal'::text,
         'personal'::text,
-        '#6366f1'::text,
-        current_date,
-        current_date + 7,
-        array['First goal created']::text[]
+        '#c4a8f5'::text,
+        'fixed_milestones'::public.goal_frequency_type,
+        null::public.recurrence_interval,
+        3,
+        'lifetime'::public.goal_target_basis,
+        array['Choose a recipe', 'Shop for the ingredients', 'Cook it']::text[],
+        30
       ),
       (
         '10000000-0000-4000-8000-000000000033'::uuid,
@@ -618,10 +667,27 @@ with onboarding_defaults as (
         'Open Community Team and send one partner invite.'::text,
         'Relationships'::text,
         'relationships'::text,
-        '#f43f5e'::text,
-        current_date,
-        current_date + 7,
-        array['Team invite sent']::text[]
+        '#de93b6'::text,
+        'fixed_milestones'::public.goal_frequency_type,
+        null::public.recurrence_interval,
+        1,
+        'lifetime'::public.goal_target_basis,
+        array['Send the invite']::text[],
+        30
+      ),
+      (
+        '10000000-0000-4000-8000-000000000034'::uuid,
+        'Climb the early levels'::text,
+        'Check off each step as your level reaches 2, 4, and 6.'::text,
+        'Personal'::text,
+        'personal'::text,
+        '#c4a8f5'::text,
+        'fixed_milestones'::public.goal_frequency_type,
+        null::public.recurrence_interval,
+        3,
+        'lifetime'::public.goal_target_basis,
+        array['Reach level 2', 'Reach level 4', 'Reach level 6']::text[],
+        90
       )
   ) as defaults (
     id,
@@ -630,9 +696,12 @@ with onboarding_defaults as (
     category,
     category_key,
     color,
-    start_date,
-    end_date,
-    milestone_names
+    frequency_type,
+    recurrence_interval,
+    target_count,
+    target_basis,
+    milestone_names,
+    deadline_offset
   )
 )
 insert into public.goals (
@@ -646,6 +715,7 @@ insert into public.goals (
   frequency_type,
   recurrence_interval,
   target_count,
+  target_basis,
   milestone_names,
   start_date,
   end_date,
@@ -662,17 +732,19 @@ select
   defaults.category,
   defaults.category_key,
   defaults.color,
-  'fixed_milestones'::public.goal_frequency_type,
-  null,
-  1,
+  defaults.frequency_type,
+  defaults.recurrence_interval,
+  defaults.target_count,
+  defaults.target_basis,
   defaults.milestone_names,
-  defaults.start_date,
-  defaults.end_date,
+  anchor.start_date,
+  anchor.start_date + defaults.deadline_offset,
   null,
   false,
   'easy'::public.goal_difficulty,
   false
 from onboarding_defaults defaults
+cross join anchor
 on conflict (id) do update
 set
   title = excluded.title,
@@ -683,6 +755,7 @@ set
   frequency_type = excluded.frequency_type,
   recurrence_interval = excluded.recurrence_interval,
   target_count = excluded.target_count,
+  target_basis = excluded.target_basis,
   milestone_names = excluded.milestone_names,
   start_date = excluded.start_date,
   end_date = excluded.end_date,
