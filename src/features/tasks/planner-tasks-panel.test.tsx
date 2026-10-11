@@ -1,5 +1,6 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { COMPLETION_HOLD_MS } from "@/components/ui/completion-toggle";
 import { PlannerTasksPanel, clearPlannerTasksCacheForTests } from "./planner-tasks-panel";
 const mocks = vi.hoisted(() => ({ rpc: vi.fn(), create: vi.fn(), complete: vi.fn(), edit: vi.fn() }));
 vi.mock("@/lib/supabase/client", () => ({ createClient: () => ({ rpc: mocks.rpc }) }));
@@ -30,16 +31,33 @@ describe("one time task checklist", () => {
   it("completes using its own control and the reviewed row version", async () => {
     mocks.complete.mockResolvedValue({ ...task, completedAt: "2026-10-04T12:00:00Z", updatedAt: "2026-10-04T12:00:00Z" });
     render(<PlannerTasksPanel scheduledDate="2026-10-04" />);
-    fireEvent.click(await screen.findByRole("button", { name: "Complete Call dentist" }));
+    fireEvent.keyDown(await screen.findByRole("button", { name: "Mark Call dentist done" }), { key: "Enter" });
     await waitFor(() => expect(mocks.complete).toHaveBeenCalledWith(row.task_id, row.updated_at, true));
-    expect(await screen.findByRole("button", { name: "Undo completion for Call dentist" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Mark Call dentist not done" })).toBeInTheDocument();
     expect(screen.queryByLabelText("Task name")).not.toBeInTheDocument();
+  });
+  it("completes on a full hold like goal sessions, not on a tap", async () => {
+    mocks.complete.mockResolvedValue({ ...task, completedAt: "2026-10-04T12:00:00Z", updatedAt: "2026-10-04T12:00:00Z" });
+    render(<PlannerTasksPanel scheduledDate="2026-10-04" />);
+    const toggle = await screen.findByRole("button", { name: "Mark Call dentist done" });
+    expect(toggle).toHaveAttribute("data-motion", "completion-toggle");
+    fireEvent.click(toggle);
+    expect(mocks.complete).not.toHaveBeenCalled();
+    vi.useFakeTimers();
+    try {
+      fireEvent.pointerDown(toggle);
+      act(() => { vi.advanceTimersByTime(COMPLETION_HOLD_MS); });
+    } finally {
+      vi.useRealTimers();
+    }
+    await waitFor(() => expect(mocks.complete).toHaveBeenCalledWith(row.task_id, row.updated_at, true));
   });
   it("restores the task when completion fails", async () => {
     mocks.complete.mockRejectedValue(new Error("stale"));
     render(<PlannerTasksPanel scheduledDate="2026-10-04" />);
-    fireEvent.click(await screen.findByRole("button", { name: "Complete Call dentist" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Complete Call dentist" })).not.toBeDisabled());
+    fireEvent.keyDown(await screen.findByRole("button", { name: "Mark Call dentist done" }), { key: "Enter" });
+    await waitFor(() => expect(mocks.complete).toHaveBeenCalled());
+    await waitFor(() => expect(screen.getByRole("button", { name: "Mark Call dentist done" })).not.toHaveAttribute("aria-busy"));
   });
   it("opens the selected task when selected from the calendar", async () => {
     render(<PlannerTasksPanel scheduledDate="2026-10-04" selectedTaskId={row.task_id} />);
