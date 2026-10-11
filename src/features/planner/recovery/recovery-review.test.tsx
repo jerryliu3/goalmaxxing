@@ -65,8 +65,8 @@ function Harness({ draft: initialDraft = [], requested = false }: { draft?: Draf
       current.filter((item) => !entries.some((entry) => entry.goalId === item.goalId && entry.unitKey === item.unitKey))
     );
   }, []);
-  const savePlannerDraft = useCallback(async () => {
-    const ok = await mocks.savePlannerDraft(draft);
+  const savePlannerDraft = useCallback(async (options?: { successMessage?: string }) => {
+    const ok = await mocks.savePlannerDraft(draft, options);
     if (ok) setDraft([]);
     return ok;
   }, [draft]);
@@ -169,9 +169,12 @@ describe("recovery mode", () => {
     expect(mocks.postJson).toHaveBeenCalledWith("/api/planner/recovery", {
       dismissals: [{ goalId: RUN, date: "2026-10-05" }],
     });
-    expect(mocks.savePlannerDraft).toHaveBeenCalledWith([
-      { goalId: READ, unitKey: `${READ}-2026-10-06`, sourceDate: "2026-10-06", scheduledDate: "2026-10-07" },
-    ]);
+    expect(mocks.savePlannerDraft).toHaveBeenCalledWith(
+      [
+        { goalId: READ, unitKey: `${READ}-2026-10-06`, sourceDate: "2026-10-06", scheduledDate: "2026-10-07" },
+      ],
+      { successMessage: "Your plan is back on track." }
+    );
     expect(mocks.onSaved).toHaveBeenCalledTimes(1);
   });
 
@@ -215,11 +218,15 @@ describe("recovery mode", () => {
 
     await user.click(screen.getByRole("switch", { name: "Auto-rebalance" }));
     expect(draftMoves()).toEqual(rebalanced);
-    expect(screen.getByRole("heading", { name: "Your plan is back on track." })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Your recovery plan is ready." })).toBeInTheDocument();
     expect(screen.getByText("Later sessions shifted")).toBeInTheDocument();
 
     await user.click(bar().getByRole("button", { name: "Save" }));
-    await waitFor(() => expect(mocks.savePlannerDraft).toHaveBeenCalledWith(rebalanced));
+    await waitFor(() =>
+      expect(mocks.savePlannerDraft).toHaveBeenCalledWith(rebalanced, {
+        successMessage: "Your plan is back on track.",
+      })
+    );
     await waitFor(() => expect(screen.queryByRole("region", { name: "Recovery mode" })).toBeNull());
   });
 

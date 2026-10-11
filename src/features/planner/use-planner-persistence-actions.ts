@@ -88,7 +88,7 @@ export function usePlannerPersistenceActions({
     [context, draftSaveWindow]
   );
 
-  const savePlan = useCallback(async (): Promise<boolean> => {
+  const savePlan = useCallback(async (options?: { successMessage?: string }): Promise<boolean> => {
     if (!context) {
       return false;
     }
@@ -250,7 +250,9 @@ export function usePlannerPersistenceActions({
           );
           return true;
         }
-        plannerNotice.success(payload.replayed ? "Save replayed." : "Plan saved.");
+        plannerNotice.success(
+          payload.replayed ? "Save replayed." : (options?.successMessage ?? "Plan saved.")
+        );
       } catch (error) {
         plannerNotice.warning(
           error instanceof Error

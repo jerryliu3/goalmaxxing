@@ -215,7 +215,7 @@ describe("summary copy", () => {
     const counts = summaryCounts(changes, plan);
 
     expect(counts).toEqual({ moved: 1, shifted: 1, letGo: 1, left: 0 });
-    expect(summaryHeading(counts).title).toBe("Your plan is back on track.");
+    expect(summaryHeading(counts).title).toBe("Your recovery plan is ready.");
     expect(summaryLine(counts)).toBe("Not saved yet: 1 moved · 1 later session shifted · 1 let go.");
   });
 
