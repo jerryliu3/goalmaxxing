@@ -5,7 +5,12 @@ import { CompletionToggle } from "@/components/ui/completion-toggle";
 import { StyleCompletionMark } from "@/components/ui/style-completion-mark";
 import { cn } from "@/lib/utils";
 
-export type PlanLedgerCompletionMode = "toggle" | "done" | "hidden" | "move";
+export type PlanLedgerCompletionMode =
+  | "toggle"
+  | "done"
+  | "hidden"
+  | "move"
+  | "planning";
 
 export function PlanLedgerCompletionControl({
   completed,
@@ -27,6 +32,26 @@ export function PlanLedgerCompletionControl({
   }
   if (mode === "done") {
     return <StyleCompletionMark done className="size-6 shrink-0" label="Completed" />;
+  }
+  if (mode === "planning") {
+    return (
+      <button
+        type="button"
+        className={cn(
+          "grid size-6 shrink-0 place-items-center rounded-full border border-border text-muted-foreground",
+          "opacity-60"
+        )}
+        disabled={disabled || pending}
+        aria-label={`Planning sessions for ${label}`}
+        aria-busy="true"
+        title="Planning sessions…"
+      >
+        <span
+          className="size-3 animate-pulse rounded-full bg-muted-foreground/50"
+          aria-hidden
+        />
+      </button>
+    );
   }
   if (mode === "move") {
     return (

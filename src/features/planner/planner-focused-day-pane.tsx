@@ -140,6 +140,9 @@ export function PlannerFocusedDayPane({
       dayChecklist.listModel.presentationByGoalId.get(goal.id)?.exactDateCompleted
     );
     const archived = options?.archived ?? false;
+    const sessionReadiness = archived
+      ? "awaiting_sessions"
+      : (draftMove?.sessionReadinessForGoal(goal.id, day) ?? "ready");
     const completionMode: PlanLedgerCompletionMode = planUnscheduledLedgerControlMode({
       currentlyCredited: completed,
       selectedDate: day,
@@ -147,7 +150,12 @@ export function PlannerFocusedDayPane({
       canMoveScheduledSession: Boolean(
         !completed && !archived && draftMove?.canMoveGoalToDate(goal.id, day)
       ),
+      sessionReadiness,
     });
+    const firstPlannedDate =
+      !archived && !completed
+        ? (draftMove?.firstPlannedDateForGoal(goal.id) ?? null)
+        : null;
     return (
       <div
         key={options?.key ?? goal.id}
@@ -158,7 +166,8 @@ export function PlannerFocusedDayPane({
           completed={completed}
           pending={
             dayChecklist.savingGoalId === goal.id ||
-            draftMove?.movingGoalId === goal.id
+            draftMove?.movingGoalId === goal.id ||
+            sessionReadiness === "loading"
           }
           mode={completionMode}
           label={goal.title}
@@ -176,6 +185,11 @@ export function PlannerFocusedDayPane({
           className={cn(planLedgerTitleClass, "min-w-0 flex-1 hover:underline")}
         >
           <CompletionTitle completed={completed}>{goal.title}</CompletionTitle>
+          {firstPlannedDate ? (
+            <span className="mt-0.5 block text-xs font-normal text-muted-foreground">
+              First planned {firstPlannedDate}
+            </span>
+          ) : null}
         </Link>
       </div>
     );

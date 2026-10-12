@@ -20,10 +20,23 @@ export interface UnscheduledDraftMove {
   scheduledDate: string;
 }
 
+export type UnscheduledSessionReadiness =
+  | "loading"
+  | "ready"
+  | "awaiting_sessions";
+
 interface UnscheduledDraftMoveContextValue {
   movingGoalId: string | null;
+  /** Planner context/prepare has settled enough to trust session discovery. */
+  plannerReady: boolean;
   canMoveGoalToDate: (goalId: string, targetDate: string) => boolean;
+  sessionReadinessForGoal: (
+    goalId: string,
+    targetDate: string
+  ) => UnscheduledSessionReadiness;
   moveGoalToDate: (goal: Goal, targetDate: string) => Promise<boolean>;
+  /** Earliest persisted upcoming session date in the loaded window, if known. */
+  firstPlannedDateForGoal: (goalId: string) => string | null;
 }
 
 export interface UnscheduledDraftMoveRequest {
@@ -66,19 +79,48 @@ function selectCadenceUnit(
   })[0] ?? null;
 }
 
+/** `${originalGoalId}:${unitKey}` keys for sessions that exist on the active plan. */
+export function persistedUnscheduledUnitKeys(
+  activePlan: {
+    goals: Array<{ id: string; original_goal_id: string }>;
+    items: Array<{ plan_goal_id: string; unit_key: string }>;
+  } | null
+    | undefined
+): Set<string> {
+  if (!activePlan) {
+    return new Set();
+  }
+  const originalByPlanGoalId = new Map(
+    activePlan.goals.map((goal) => [goal.id, goal.original_goal_id])
+  );
+  const keys = new Set<string>();
+  for (const item of activePlan.items) {
+    const originalGoalId = originalByPlanGoalId.get(item.plan_goal_id);
+    if (originalGoalId) {
+      keys.add(`${originalGoalId}:${item.unit_key}`);
+    }
+  }
+  return keys;
+}
+
 /**
  * Selects the earliest incomplete persisted session that can be explicitly
  * moved into an unscheduled current/future day, including overdue sessions. This is a planning
  * action only; it never creates a completion fact.
+ *
+ * When `persistedUnitKeys` is provided, preview-only ghost placements are ignored so
+ * goal creation cannot disagree with planner-session generation.
  */
 export function selectUnscheduledDraftMove({
   goalId,
   targetDate,
   workUnits,
+  persistedUnitKeys,
 }: {
   goalId: string;
   targetDate: string;
   workUnits: PlannerWorkUnit[];
+  persistedUnitKeys?: ReadonlySet<string> | null;
 }): UnscheduledDraftMove | null {
   const candidates = workUnits.filter(
     (unit) =>
@@ -86,7 +128,9 @@ export function selectUnscheduledDraftMove({
       unit.creditState === "uncredited" &&
       unit.classification !== "satisfied_elsewhere" &&
       !unit.locked &&
-      (!unit.creditWindow || dateIsInWindow(targetDate, unit.creditWindow))
+      (!unit.creditWindow || dateIsInWindow(targetDate, unit.creditWindow)) &&
+      (!persistedUnitKeys ||
+        persistedUnitKeys.has(`${goalId}:${unit.unitKey}`))
   );
   const onDate = candidates.find((unit) => unit.scheduledDate === targetDate);
   const selected = onDate
@@ -115,11 +159,17 @@ export function selectUnscheduledDraftMove({
 export function UnscheduledDraftMoveProvider({
   workUnits,
   asOfDate,
+  persistedUnitKeys = null,
+  plannerReady = true,
   onDraftMove,
   children,
 }: {
   workUnits: PlannerWorkUnit[];
   asOfDate: string | null;
+  /** When set, local move offers only sessions backed by active-plan items. */
+  persistedUnitKeys?: ReadonlySet<string> | null;
+  /** False while planner context/prepare is still settling after create/reload. */
+  plannerReady?: boolean;
   onDraftMove: (request: UnscheduledDraftMoveRequest) => Promise<boolean>;
   children: ReactNode;
 }) {
@@ -129,18 +179,63 @@ export function UnscheduledDraftMoveProvider({
       if (!asOfDate || targetDate < asOfDate) {
         return null;
       }
-      return selectUnscheduledDraftMove({ goalId, targetDate, workUnits });
+      return selectUnscheduledDraftMove({
+        goalId,
+        targetDate,
+        workUnits,
+        persistedUnitKeys,
+      });
     },
-    [asOfDate, workUnits]
+    [asOfDate, persistedUnitKeys, workUnits]
+  );
+  const firstPlannedDateForGoal = useCallback(
+    (goalId: string) => {
+      const dates = workUnits
+        .filter(
+          (unit) =>
+            unit.originalGoalId === goalId &&
+            unit.scheduledDate &&
+            unit.creditState === "uncredited" &&
+            (!persistedUnitKeys ||
+              persistedUnitKeys.has(`${goalId}:${unit.unitKey}`))
+        )
+        .map((unit) => unit.scheduledDate as string)
+        .sort((left, right) => left.localeCompare(right));
+      return dates[0] ?? null;
+    },
+    [persistedUnitKeys, workUnits]
+  );
+  const sessionReadinessForGoal = useCallback(
+    (goalId: string, targetDate: string): UnscheduledSessionReadiness => {
+      if (!asOfDate || targetDate < asOfDate) {
+        return "awaiting_sessions";
+      }
+      if (!plannerReady || movingGoalId === goalId) {
+        return "loading";
+      }
+      // Local persisted move is ready immediately. Cross-month discovery stays
+      // available for goals whose sessions sit outside this window — the click
+      // path prepares/retries when generation has not finished yet.
+      if (selectMove(goalId, targetDate)) {
+        return "ready";
+      }
+      return "ready";
+    },
+    [asOfDate, movingGoalId, plannerReady, selectMove]
   );
   const canMoveGoalToDate = useCallback(
-    (_goalId: string, targetDate: string) =>
-      Boolean(asOfDate && targetDate >= asOfDate),
-    [asOfDate]
+    (goalId: string, targetDate: string) =>
+      sessionReadinessForGoal(goalId, targetDate) === "ready",
+    [sessionReadinessForGoal]
   );
   const moveGoalToDate = useCallback(
     async (goal: Goal, targetDate: string) => {
-      if (!asOfDate || targetDate < asOfDate || movingGoalId) {
+      if (
+        !asOfDate ||
+        targetDate < asOfDate ||
+        movingGoalId ||
+        !plannerReady
+      ) {
         return false;
       }
       setMovingGoalId(goal.id);
@@ -162,11 +257,25 @@ export function UnscheduledDraftMoveProvider({
         setMovingGoalId(null);
       }
     },
-    [asOfDate, movingGoalId, onDraftMove, selectMove]
+    [asOfDate, movingGoalId, onDraftMove, plannerReady, selectMove]
   );
   const value = useMemo(
-    () => ({ movingGoalId, canMoveGoalToDate, moveGoalToDate }),
-    [canMoveGoalToDate, moveGoalToDate, movingGoalId]
+    () => ({
+      movingGoalId,
+      plannerReady,
+      canMoveGoalToDate,
+      sessionReadinessForGoal,
+      moveGoalToDate,
+      firstPlannedDateForGoal,
+    }),
+    [
+      canMoveGoalToDate,
+      firstPlannedDateForGoal,
+      moveGoalToDate,
+      movingGoalId,
+      plannerReady,
+      sessionReadinessForGoal,
+    ]
   );
   return (
     <UnscheduledDraftMoveContext.Provider value={value}>

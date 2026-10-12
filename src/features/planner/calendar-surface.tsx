@@ -69,7 +69,7 @@ import { applySavedPlannerCommands } from "@/features/planner/planner-saved-cont
 import type { SavedPlannerItem } from "@cadence/shared/planner/context";
 import { usePlannerDraftCommands } from "@/features/planner/use-planner-draft-commands";
 import { usePlannerCalendarDnd } from "@/features/planner/use-planner-calendar-dnd";
-import { getApiErrorMessage, getJson } from "@/lib/api/client";
+import { getApiErrorMessage, getJson, postJson } from "@/lib/api/client";
 import { toast } from "sonner";
 import { plannerNotice } from "@/features/planner/planner-notice";
 import { plannerTaskIdFromEntry } from "@/features/planner/calendar-task-entries";
@@ -90,6 +90,7 @@ import { useRecoveryReview, type RecoveryLens } from "@/features/planner/recover
 import { persistImmediatePlannerMove } from "@/lib/planner/persist-immediate-move";
 import { canConfirmDraftMove, resolveStagedDraftMove } from "@/features/planner/draft-move-confirm";
 import {
+  persistedUnscheduledUnitKeys,
   selectUnscheduledDraftMove,
   UnscheduledDraftMoveProvider,
   type UnscheduledDraftMoveRequest,
@@ -107,6 +108,49 @@ import {
 } from "@/lib/planner/optimistic-completion-facts";
 
 const noop = () => {};
+
+function stageDiscoveredUnscheduledMove({
+  goalId,
+  move,
+  loadedContext,
+}: {
+  goalId: string;
+  move: { goalId: string; unitKey: string; sourceDate: string; scheduledDate: string };
+  loadedContext: PlannerContextPayload;
+}) {
+  const activeGoal = loadedContext.activePlan?.goals.find(
+    (goal) => goal.original_goal_id === goalId
+  );
+  const activeItem = activeGoal
+    ? loadedContext.activePlan?.items.find(
+        (item) =>
+          item.plan_goal_id === activeGoal.id && item.unit_key === move.unitKey
+      )
+    : null;
+  const sourceUnit = loadedContext.preview?.workUnits.find(
+    (unit) => unit.originalGoalId === move.goalId && unit.unitKey === move.unitKey
+  );
+  const sourceEntry =
+    activeGoal && activeItem && sourceUnit
+      ? buildEntriesByDateProjection({
+          workUnits: [sourceUnit],
+          activeItems: [activeItem],
+          activeGoalsByPlanGoalId: new Map([[activeGoal.id, activeGoal]]),
+          activeGoalsByOriginalGoalId: new Map([[goalId, activeGoal]]),
+          goalTitles: loadedContext.goalTitles,
+          draftItemEdits: {},
+        }).entryByKey.get(`${goalId}:${move.unitKey}`)
+      : undefined;
+  if (!activeItem || !sourceUnit || !sourceEntry) {
+    return null;
+  }
+  return {
+    activeItem,
+    sourceUnit,
+    sourceEntry,
+    sourceDate: activeItem.scheduled_date ?? move.sourceDate,
+  };
+}
 
 export function CalendarSurface({
   goalTimelineOpen = false,
@@ -681,11 +725,7 @@ export function CalendarSurface({
         monthFromDate(goalStartDate) !== context?.scopeMonth ||
         monthFromDate(goalEndDate) !== context?.scopeMonth
       ));
-      if (!move || !localEntry?.activeItem || goalSpansOtherMonths) {
-        if (!context) {
-          plannerNotice.error("Planner context is unavailable.");
-          return false;
-        }
+      const buildDiscoveryWindow = () => {
         let discoveryEndMonth = monthFromDate(targetDate);
         for (let index = 1; index < 12; index += 1) {
           discoveryEndMonth = nextMonth(discoveryEndMonth);
@@ -696,81 +736,134 @@ export function CalendarSurface({
         };
         // Include earlier months for bounded lifetime goals: their earliest
         // incomplete session can be overdue rather than upcoming.
-        const discoveryWindow = goalEndDate && countDateWindowDays(goalWindow) <= MAX_PLANNER_WINDOW_DAYS
+        // Open-ended goals keep the rolling +12 month discovery window — a
+        // deadline is not required for Unscheduled moves.
+        return goalEndDate && countDateWindowDays(goalWindow) <= MAX_PLANNER_WINDOW_DAYS
           ? goalWindow
           : {
               start: getScopeDateRange(monthFromDate(targetDate)).start,
               end: getScopeDateRange(discoveryEndMonth).end,
             };
+      };
+      const loadDiscoveryContext = async (forcePrepare: boolean) => {
+        if (!context) {
+          throw new Error("Planner context is unavailable.");
+        }
+        const discoveryWindow = buildDiscoveryWindow();
+        if (forcePrepare) {
+          return postJson<PlannerContextPayload>("/api/planner/prepare", {
+            scopeMonth: context.scopeMonth,
+            visibleStart: discoveryWindow.start,
+            visibleEnd: discoveryWindow.end,
+          });
+        }
+        return getJson<PlannerContextPayload>("/api/planner/context", {
+          query: {
+            scopeMonth: context.scopeMonth,
+            visibleStart: discoveryWindow.start,
+            visibleEnd: discoveryWindow.end,
+          },
+        });
+      };
+      const selectPersistedMove = (payload: PlannerContextPayload) =>
+        selectUnscheduledDraftMove({
+          goalId,
+          targetDate,
+          workUnits: payload.preview?.workUnits ?? [],
+          persistedUnitKeys: persistedUnscheduledUnitKeys(payload.activePlan),
+        });
+
+      if (!move || !localEntry?.activeItem || goalSpansOtherMonths) {
+        if (!context) {
+          plannerNotice.error("Planner context is unavailable.");
+          return false;
+        }
         try {
-          expandedContext = await getJson<PlannerContextPayload>(
-            "/api/planner/context",
-            {
-              query: {
-                scopeMonth: context.scopeMonth,
-                visibleStart: discoveryWindow.start,
-                visibleEnd: discoveryWindow.end,
-              },
-            }
-          );
+          expandedContext = await loadDiscoveryContext(false);
         } catch (error) {
           plannerNotice.error(
             getApiErrorMessage(error, "Planned sessions could not be loaded.")
           );
           return false;
         }
-        move = selectUnscheduledDraftMove({
-          goalId,
-          targetDate,
-          workUnits: expandedContext.preview?.workUnits ?? [],
-        });
+        move = selectPersistedMove(expandedContext);
+        // Goal creation can finish before prepare writes planner_items. Preview
+        // may still invent ghost placements; prepare once and retry discovery.
+        if (!move) {
+          try {
+            expandedContext = await loadDiscoveryContext(true);
+            move = selectPersistedMove(expandedContext);
+          } catch (error) {
+            plannerNotice.error(
+              getApiErrorMessage(
+                error,
+                "Planned sessions are still being prepared. Try again in a moment."
+              )
+            );
+            return false;
+          }
+        }
       }
       if (!move) {
-        plannerNotice.error("This goal has no incomplete planned session available to move here.");
+        plannerNotice.error(
+          "Planned sessions are still being prepared for this goal. Wait for the calendar to settle, then try again."
+        );
         return false;
       }
       if (expandedContext) {
-        const loadedContext = expandedContext;
-        const activeGoal = loadedContext.activePlan?.goals.find(
-          (goal) => goal.original_goal_id === goalId
-        );
-        const activeItem = activeGoal
-          ? loadedContext.activePlan?.items.find(
-              (item) =>
-                item.plan_goal_id === activeGoal.id &&
-                item.unit_key === move.unitKey
-            )
-          : null;
-        const sourceUnit = loadedContext.preview?.workUnits.find(
-          (unit) => unit.originalGoalId === move.goalId && unit.unitKey === move.unitKey
-        );
-        const sourceEntry =
-          activeGoal && activeItem && sourceUnit
-            ? buildEntriesByDateProjection({
-                workUnits: [sourceUnit],
-                activeItems: [activeItem],
-                activeGoalsByPlanGoalId: new Map([[activeGoal.id, activeGoal]]),
-                activeGoalsByOriginalGoalId: new Map([[goalId, activeGoal]]),
-                goalTitles: loadedContext.goalTitles,
-                draftItemEdits: {},
-              }).entryByKey.get(`${goalId}:${move.unitKey}`)
-            : undefined;
-        if (!activeItem || !sourceUnit || !sourceEntry) {
-          plannerNotice.error("That planned session is no longer available.");
+        let staged = stageDiscoveredUnscheduledMove({
+          goalId,
+          move,
+          loadedContext: expandedContext,
+        });
+        let stagedContext = expandedContext;
+        let stagedMove = move;
+        if (!staged) {
+          // Last-chance prepare: creation/generation briefly disagreed.
+          try {
+            const retried = await loadDiscoveryContext(true);
+            const retriedMove = selectPersistedMove(retried);
+            if (!retriedMove) {
+              plannerNotice.error(
+                "Planned sessions are still being prepared for this goal. Wait for the calendar to settle, then try again."
+              );
+              return false;
+            }
+            staged = stageDiscoveredUnscheduledMove({
+              goalId,
+              move: retriedMove,
+              loadedContext: retried,
+            });
+            stagedContext = retried;
+            stagedMove = retriedMove;
+          } catch (error) {
+            plannerNotice.error(
+              getApiErrorMessage(
+                error,
+                "Planned sessions are still being prepared. Try again in a moment."
+              )
+            );
+            return false;
+          }
+        }
+        if (!staged) {
+          plannerNotice.error(
+            "Planned sessions are still being prepared for this goal. Wait for the calendar to settle, then try again."
+          );
           return false;
         }
-        setContext(loadedContext);
+        setContext(stagedContext);
         writeTabDataCache(
-          buildPlannerContextCacheKey(loadedContext.scopeMonth),
-          loadedContext
+          buildPlannerContextCacheKey(stagedContext.scopeMonth),
+          stagedContext
         );
         dispatchDraftCommand({
           type: "upsert_move",
-          goalId: move.goalId,
-          unitKey: move.unitKey,
-          sourceDate: activeItem.scheduled_date ?? move.sourceDate,
-          scheduledDate: move.scheduledDate,
-          source: { entry: sourceEntry, unit: sourceUnit },
+          goalId: stagedMove.goalId,
+          unitKey: stagedMove.unitKey,
+          sourceDate: staged.sourceDate,
+          scheduledDate: stagedMove.scheduledDate,
+          source: { entry: staged.sourceEntry, unit: staged.sourceUnit },
         });
         return true;
       }
@@ -1294,10 +1387,17 @@ export function CalendarSurface({
 
   useReportAppSurfaceReady(Boolean(error) || (context !== null && !loading));
 
+  const persistedUnitKeys = useMemo(
+    () => persistedUnscheduledUnitKeys(context?.activePlan),
+    [context?.activePlan]
+  );
+
   return (
     <UnscheduledDraftMoveProvider
       workUnits={draftWindowWorkUnits}
       asOfDate={context?.asOfDate ?? null}
+      persistedUnitKeys={persistedUnitKeys}
+      plannerReady={Boolean(context) && !loading}
       onDraftMove={queueUnscheduledDraftMove}
     >
       <PlannerCalendarSurfaceLayout
