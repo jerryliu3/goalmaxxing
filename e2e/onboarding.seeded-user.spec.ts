@@ -6,9 +6,10 @@ const ONBOARDING_DEMO_USER = {
 };
 
 const ONBOARDING_DEFAULT_GOAL_TITLES = [
-  "Create your Goalmaxxing account",
-  "Create your first goal",
+  "Take a 10-minute walk",
+  "Cook a new meal",
   "Invite your first teammate",
+  "Climb the early levels",
 ] as const;
 
 test.use({ storageState: { cookies: [], origins: [] } });
