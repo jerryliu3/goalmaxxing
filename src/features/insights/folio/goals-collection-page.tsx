@@ -10,6 +10,7 @@ import { LoadingCard } from "@/components/ui/loading-card";
 import { useAppRouter } from "@/lib/navigation/use-app-router";
 import { useReportAppSurfaceReady } from "@/components/layout/app-boot-ready";
 import { useInsightsData } from "@/features/insights/use-insights-data";
+import { ArchivedGoals } from "./archived-goals";
 import { FolioShelf } from "./folio-shelf";
 import { CurrentGoalGrid } from "./current-goal-grid";
 import { useGoalCardScrollMotion } from "@/features/goals/use-goal-card-scroll-motion";
@@ -52,10 +53,14 @@ export function GoalsCollectionPage({ subjectUserId, readOnly = false, anchorSec
             <h2 id={`${headingId}-past`} className="type-title mb-4 text-2xl">Past goals</h2>
             {books.length ? <FolioShelf folios={books} compact onDetails={openDetails} /> : <p className="text-sm text-muted-foreground">Completed and ended goals collect here.</p>}
           </section>
-          {archived.length ? <section id={anchorSections ? "archived-goals" : undefined} aria-labelledby={`${headingId}-archived`}>
-            <h2 id={`${headingId}-archived`} className="type-title mb-4 text-2xl">Archived goals</h2>
-            <CurrentGoalGrid entries={archived} moving={moving} onDetails={openDetails} />
-          </section> : null}
+          {archived.length ? (
+            <ArchivedGoals
+              entries={archived}
+              headingId={`${headingId}-archived`}
+              anchorId={anchorSections ? "archived-goals" : undefined}
+              onOpen={openDetails}
+            />
+          ) : null}
         </div>}
 
     </div>

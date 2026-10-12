@@ -185,3 +185,14 @@
 @media (min-width: 1100px) { .currentGrid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 @media (min-width: 1400px) { .currentGrid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 @media (max-width: 420px) { .currentGrid { grid-template-columns: 1fr; } }
+
+.archiveToggle { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 1rem; min-height: 44px; text-align: left; }
+.archiveLabel { display: inline-flex; align-items: center; gap: .5rem; }
+.archiveChevron, .archiveChevronOpen { width: 1.1rem; height: 1.1rem; flex: none; transition: transform .15s ease; }
+.archiveChevronOpen { transform: rotate(90deg); }
+.archiveCount { font-variant-numeric: tabular-nums; color: var(--muted-foreground); font-size: .95rem; }
+.archiveList { border-top: 1px solid var(--border); }
+.archiveRow { display: flex; width: 100%; min-height: 44px; align-items: baseline; justify-content: space-between; gap: 1rem; padding: .7rem 0; border-bottom: 1px solid var(--border); text-align: left; }
+.archiveName { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.archiveMeta { flex: none; color: var(--muted-foreground); font-size: .75rem; }
+@media (prefers-reduced-motion: reduce) { .archiveChevron, .archiveChevronOpen { transition: none; } }
