@@ -650,15 +650,15 @@ onboarding_defaults as (
       (
         '10000000-0000-4000-8000-000000000032'::uuid,
         'Cook a new meal'::text,
-        'Choose a recipe, shop for the ingredients, and cook it.'::text,
+        'Shop for the ingredients, then cook it.'::text,
         'Personal'::text,
         'personal'::text,
         '#c4a8f5'::text,
         'fixed_milestones'::public.goal_frequency_type,
         null::public.recurrence_interval,
-        3,
+        2,
         'lifetime'::public.goal_target_basis,
-        array['Choose a recipe', 'Shop for the ingredients', 'Cook it']::text[],
+        array['Shop for the ingredients', 'Cook it']::text[],
         30
       ),
       (

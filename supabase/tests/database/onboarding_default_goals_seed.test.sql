@@ -72,12 +72,12 @@ select is(
     where goal.owner_id = '7a111111-1111-4111-8111-111111111111'
       and goal.title = 'Cook a new meal'
       and goal.frequency_type = 'fixed_milestones'::public.goal_frequency_type
-      and goal.target_count = 3
-      and goal.milestone_names = array['Choose a recipe', 'Shop for the ingredients', 'Cook it']::text[]
+      and goal.target_count = 2
+      and goal.milestone_names = array['Shop for the ingredients', 'Cook it']::text[]
       and (goal.end_date - goal.start_date)::integer = 30
   ),
   1,
-  'starter meal is a three-step goal due 30 days after signup'
+  'starter meal is a two-step goal due 30 days after signup'
 );
 
 select is(
