@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LandingPage } from "@/components/landing/landing-page";
 
@@ -41,6 +41,18 @@ describe("LandingPage", () => {
 
     expect(root.className).not.toMatch(/overflow-x-hidden/);
     expect(root.className).toMatch(/overflow-x-clip/);
+  });
+
+  it("keeps Create account on the first header row and the style picker on its own row", () => {
+    render(<LandingPage />);
+
+    const header = screen.getByRole("banner");
+    const signup = within(header).getByRole("link", { name: "Create account" });
+    const styleRow = within(header).getByRole("combobox", { name: "Visual style" }).closest("[data-landing-style]");
+
+    expect(signup).toBeInTheDocument();
+    expect(styleRow).toHaveClass("order-last", "w-full");
+    expect(screen.getByText(/Your plan, your goals/)).not.toHaveClass("whitespace-nowrap");
   });
 
   it("keeps filled primary CTAs instead of outline grey", () => {

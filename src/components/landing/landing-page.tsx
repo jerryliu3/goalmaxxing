@@ -19,22 +19,22 @@ export function LandingPage() {
         className="gm-landing-atmosphere pointer-events-none absolute inset-0 -z-10"
       />
       <header className="sticky top-0 z-40 border-b border-border bg-background/80 backdrop-blur">
-        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        <div className="mx-auto flex w-full min-w-0 max-w-6xl flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-3 sm:flex-nowrap sm:px-6">
           <Link href="/" className="type-wordmark text-xl tracking-tight">
             Goalmaxxing
           </Link>
-          <nav className="flex items-center gap-2">
+          <div data-landing-style="" className="order-last flex w-full min-w-0 justify-end sm:order-none sm:w-auto">
             <UiStylePicker showLabel={false} size="sm" />
-            <Button asChild size="sm" className={primaryCtaClassName}>
-              <Link href="/signup">Create account</Link>
-            </Button>
-          </nav>
+          </div>
+          <Button asChild size="sm" className={primaryCtaClassName}>
+            <Link href="/signup">Create account</Link>
+          </Button>
         </div>
       </header>
 
       <main>
-        <section className="mx-auto grid w-full max-w-6xl gap-8 px-4 py-8 sm:px-6 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:items-center md:py-10">
-          <div className="max-w-xl space-y-6">
+        <section className="mx-auto grid w-full min-w-0 max-w-6xl gap-8 px-4 py-8 sm:px-6 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:items-center md:py-10">
+          <div className="min-w-0 max-w-xl space-y-6">
             <h1 className="type-hero text-[2rem] leading-[1.1] tracking-tight sm:text-[2.75rem]">
               Achieve your goals using one focused system
             </h1>
