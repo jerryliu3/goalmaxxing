@@ -304,8 +304,11 @@ export function summaryCounts(changes: Map<string, GoalChanges>, plan: RecoveryP
 
 const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? "" : "s"}`;
 
+export const RECOVERY_READY_TITLE = "Your recovery plan is ready.";
+export const RECOVERY_SAVED_TITLE = "Your plan is back on track.";
+
 export function summaryHeading(counts: SummaryCounts): { eyebrow: string; title: string } {
-  return { eyebrow: "Summary", title: counts.left ? "The rest can wait." : "Your plan is back on track." };
+  return { eyebrow: "Summary", title: counts.left ? "The rest can wait." : RECOVERY_READY_TITLE };
 }
 
 export function summaryLine(counts: SummaryCounts): string {

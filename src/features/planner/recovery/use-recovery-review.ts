@@ -17,6 +17,7 @@ import {
   stagedChanges,
   stagedSeed,
   toDraftMoves,
+  RECOVERY_SAVED_TITLE,
   type DraftMove,
   type GoalChanges,
   type StagedRow,
@@ -71,7 +72,7 @@ export function useRecoveryReview({
   onSaved: () => void;
   stageMoves: (moves: DraftMove[]) => void;
   unstageMoves: (entries: Array<{ goalId: string; unitKey: string }>) => void;
-  savePlannerDraft: () => Promise<boolean>;
+  savePlannerDraft: (options?: { successMessage?: string }) => Promise<boolean>;
   discardPlannerDraft: () => void;
 }) {
   const [snapshot, setSnapshot] = useState<RecoverySnapshot | null>(null);
@@ -183,9 +184,9 @@ export function useRecoveryReview({
         }
       }
       if (plannerDraftPending) {
-        if (!(await savePlannerDraft())) return;
+        if (!(await savePlannerDraft({ successMessage: RECOVERY_SAVED_TITLE }))) return;
       } else if (dismissals.length) {
-        toast.success("Plan saved.");
+        toast.success(RECOVERY_SAVED_TITLE);
       }
       dispatch({ type: "close" });
     } finally {
