@@ -76,4 +76,48 @@ describe("selectUnscheduledDraftMove", () => {
       })
     ).toBeNull();
   });
+
+  it("ignores preview-only ghost sessions that are not on the active plan", () => {
+    const moveWindow = { start: "2026-09-01", end: "2026-09-30" };
+    expect(
+      selectUnscheduledDraftMove({
+        goalId: "goal-1",
+        targetDate: "2026-09-12",
+        workUnits: [
+          buildPlannerWorkUnit({
+            unitKey: "milestone:1",
+            kind: "milestone_sequence",
+            scheduledDate: "2026-09-20",
+            creditWindow: moveWindow,
+            draftMoveWindow: moveWindow,
+          }),
+        ],
+        persistedUnitKeys: new Set(),
+      })
+    ).toBeNull();
+  });
+
+  it("keeps persisted sessions when keys are provided", () => {
+    const moveWindow = { start: "2026-09-01", end: "2026-09-30" };
+    expect(
+      selectUnscheduledDraftMove({
+        goalId: "goal-1",
+        targetDate: "2026-09-12",
+        workUnits: [
+          buildPlannerWorkUnit({
+            unitKey: "milestone:1",
+            kind: "milestone_sequence",
+            scheduledDate: "2026-09-20",
+            creditWindow: moveWindow,
+            draftMoveWindow: moveWindow,
+          }),
+        ],
+        persistedUnitKeys: new Set(["goal-1:milestone:1"]),
+      })
+    ).toMatchObject({
+      unitKey: "milestone:1",
+      sourceDate: "2026-09-20",
+      scheduledDate: "2026-09-12",
+    });
+  });
 });

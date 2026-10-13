@@ -175,6 +175,18 @@ describe("planUnscheduledLedgerControlMode", () => {
       })
     ).toBe("toggle");
   });
+
+  it("shows a loading control while planner sessions are still generating", () => {
+    expect(
+      planUnscheduledLedgerControlMode({
+        currentlyCredited: false,
+        selectedDate: "2026-09-06",
+        asOfDate: "2026-09-06",
+        canMoveScheduledSession: true,
+        sessionReadiness: "loading",
+      })
+    ).toBe("planning");
+  });
 });
 
 describe("getPlannerCompletionTogglePresentation", () => {

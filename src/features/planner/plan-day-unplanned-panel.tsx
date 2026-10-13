@@ -206,6 +206,8 @@ function PlanDayUnplannedRows({
       {goals.map((goal) => {
         const presentation = presentationByGoalId.get(goal.id);
         const completed = Boolean(presentation?.exactDateCompleted);
+        const sessionReadiness =
+          draftMove?.sessionReadinessForGoal(goal.id, day) ?? "ready";
         const completionMode: PlanLedgerCompletionMode = planUnscheduledLedgerControlMode({
           currentlyCredited: completed,
           selectedDate: day,
@@ -213,7 +215,9 @@ function PlanDayUnplannedRows({
           canMoveScheduledSession: Boolean(
             !completed && draftMove?.canMoveGoalToDate(goal.id, day)
           ),
+          sessionReadiness,
         });
+        const firstPlannedDate = draftMove?.firstPlannedDateForGoal(goal.id) ?? null;
         return (
           <div
             key={goal.id}
@@ -223,7 +227,9 @@ function PlanDayUnplannedRows({
             <PlanLedgerCompletionControl
               completed={completed}
               pending={
-                savingGoalId === goal.id || draftMove?.movingGoalId === goal.id
+                savingGoalId === goal.id ||
+                draftMove?.movingGoalId === goal.id ||
+                sessionReadiness === "loading"
               }
               mode={completionMode}
               label={goal.title}
@@ -240,6 +246,11 @@ function PlanDayUnplannedRows({
               className={cn(planLedgerTitleClass, "min-w-0 flex-1 hover:underline")}
             >
               <CompletionTitle completed={completed}>{goal.title}</CompletionTitle>
+              {firstPlannedDate && !completed ? (
+                <span className="mt-0.5 block text-xs font-normal text-muted-foreground">
+                  First planned {firstPlannedDate}
+                </span>
+              ) : null}
             </Link>
           </div>
         );

@@ -155,21 +155,30 @@ export function planUnscheduledLedgerControlMode({
   selectedDate,
   asOfDate,
   canMoveScheduledSession = false,
+  sessionReadiness = "ready",
 }: {
   currentlyCredited: boolean;
   selectedDate: string;
   asOfDate: string | null;
   canMoveScheduledSession?: boolean;
-}): "toggle" | "done" | "hidden" | "move" {
+  /** When sessions are still generating after goal create, show a loading control. */
+  sessionReadiness?: "loading" | "ready" | "awaiting_sessions";
+}): "toggle" | "done" | "hidden" | "move" | "planning" {
   const base = planCompletionControlModeForDate({
     currentlyCredited,
     selectedDate,
     asOfDate,
   });
-  if (currentlyCredited || !canMoveScheduledSession) {
+  if (currentlyCredited) {
     return base;
   }
   if (asOfDate && resolveSelectedDateState(selectedDate, asOfDate) === "past") {
+    return base;
+  }
+  if (sessionReadiness === "loading") {
+    return "planning";
+  }
+  if (!canMoveScheduledSession) {
     return base;
   }
   return "move";
