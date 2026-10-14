@@ -3,6 +3,11 @@ import {
   isCompletionAdmissible,
 } from "@/lib/goals/admissible";
 import { resolveGoalPlanningEndDate } from "@/lib/goals/definition-validation";
+import {
+  getAnchoredPeriod,
+  type WeeklyAnchorContext,
+} from "@/lib/goals/periods";
+import { cadenceUnitKey } from "@/lib/goals/target-basis";
 import { normalizeWeekStartsOn } from "@/lib/dates/week-start";
 import { compareCanonicalStrings } from "@/lib/planner/canonical";
 import {
@@ -47,7 +52,9 @@ import {
 } from "@/lib/planner/fingerprint";
 import {
   compilePlannerPolicy,
+  getCompiledDateCost,
   plannerPolicySchema,
+  type CompiledPolicy,
   type PlannerPolicy,
 } from "@/lib/planner/policy";
 import { resolvePlannerEffectiveScheduledTime } from "@/lib/planner/schedule-time";
@@ -62,7 +69,10 @@ import {
   type NormalizedGoalRequirement,
 } from "@/lib/planner/requirements";
 import { solveOrderedDpV1 } from "@/lib/planner/solver/ordered-dp-v1";
-import { computeLifetimeIdealDate } from "@/lib/planner/solver/ideal-dates";
+import {
+  computeLifetimeIdealDate,
+  earliestAdmissibleDate,
+} from "@/lib/planner/solver/ideal-dates";
 import { projectWorkUnitsToSolver } from "@/lib/planner/solver/project";
 import type {
   PlannerIssueCode,
@@ -181,6 +191,7 @@ export interface PlannerGoalHorizonSummary {
 interface OrdinalScopeAllocation {
   scopedOrdinals: Set<number>;
   monthOrdinals: Map<string, number[]>;
+  openingAnchor: string | null;
 }
 
 function countDateWindowDays({
@@ -199,18 +210,57 @@ function countDateWindowDays({
   );
 }
 
+function openingSessionIsUnplaced(unit: PlannerWorkUnit) {
+  return (
+    unit.scheduledDate === null &&
+    unit.creditedCompletionDate === null &&
+    !unit.locked
+  );
+}
+
+function resolveFreshCadenceOpeningPeriod({
+  goal,
+  requirement,
+  reconciledUnits,
+  weeklyAnchor,
+}: {
+  goal: Goal;
+  requirement: NormalizedGoalRequirement["requirement"];
+  reconciledUnits: PlannerWorkUnit[];
+  weeklyAnchor: WeeklyAnchorContext;
+}): string | null {
+  if (requirement.kind !== "cadence") {
+    return null;
+  }
+  const period = getAnchoredPeriod(
+    goal.start_date,
+    requirement.interval,
+    goal.start_date,
+    weeklyAnchor
+  );
+  const opening = reconciledUnits.find(
+    (unit) => unit.unitKey === cadenceUnitKey(period.periodKey, 1)
+  );
+  if (!opening || !openingSessionIsUnplaced(opening)) {
+    return null;
+  }
+  return period.periodKey;
+}
+
 function allocateOrdinalWindow({
   goal,
   normalizedRequirement,
   window,
   asOfDate,
   reconciledUnits,
+  compiledPolicy,
 }: {
   goal: Goal;
   normalizedRequirement: NormalizedGoalRequirement;
   window: DateWindow;
   asOfDate: string;
   reconciledUnits: PlannerWorkUnit[];
+  compiledPolicy: CompiledPolicy;
 }): OrdinalScopeAllocation | undefined {
   const requirement = normalizedRequirement.requirement;
   if (requirement.kind === "cadence") {
@@ -229,6 +279,7 @@ function allocateOrdinalWindow({
     return {
       scopedOrdinals: new Set<number>(),
       monthOrdinals: new Map(),
+      openingAnchor: null,
     };
   }
   const lifetimeMonths = enumerateMonthsInWindow({
@@ -240,6 +291,7 @@ function allocateOrdinalWindow({
     return {
       scopedOrdinals: new Set<number>(),
       monthOrdinals: new Map(),
+      openingAnchor: null,
     };
   }
 
@@ -251,6 +303,17 @@ function allocateOrdinalWindow({
       ? asOfDate
       : goal.start_date;
   const lifetimeEnd = effectiveGoalEndDate;
+  const opening = reconciledUnits.find((unit) => unit.ordinal === 1);
+  const openingAnchor =
+    opening &&
+    openingSessionIsUnplaced(opening) &&
+    compareCanonicalStrings(projectableStart, lifetimeEnd) <= 0
+      ? earliestAdmissibleDate(
+          enumerateDates({ start: projectableStart, end: lifetimeEnd }),
+          (date) =>
+            getCompiledDateCost(compiledPolicy, date, opening.restEligible)
+        )
+      : null;
   const idealLifetimeWindow = {
     start: goal.start_date,
     end: lifetimeEnd,
@@ -308,6 +371,7 @@ function allocateOrdinalWindow({
       targetCount: requirement.targetCount,
       remainingLifetime: idealLifetimeWindow,
       candidateDates: idealCandidateDates,
+      openingAnchor,
     });
     const ownerMonth = targetDate
       ? monthFromDate(targetDate)
@@ -391,6 +455,7 @@ function allocateOrdinalWindow({
   return {
     scopedOrdinals,
     monthOrdinals: finalOrdinalsByMonth,
+    openingAnchor,
   };
 }
 
@@ -571,6 +636,8 @@ export function runPlannerKernel(
   > = {};
   const driftFacts: PlannerKernelOutput["driftFacts"] = [];
   const horizonSummary: PlannerGoalHorizonSummary[] = [];
+  const lifetimeOpeningByGoal = new Map<string, string>();
+  const cadenceOpeningPeriodByGoal = new Map<string, string>();
   for (const goal of eligibleGoals) {
     const requirement = normalizedRequirements.get(goal.id)!;
     if (
@@ -637,6 +704,15 @@ export function runPlannerKernel(
       // scheduled dates, which can differ between date-window base plans.
       allowScheduledDateMatching: scopeState !== "historical",
     });
+    const cadenceOpeningPeriod = resolveFreshCadenceOpeningPeriod({
+      goal,
+      requirement: requirement.requirement,
+      reconciledUnits: reconciled.units,
+      weeklyAnchor: weeklyAnchorContext,
+    });
+    if (cadenceOpeningPeriod) {
+      cadenceOpeningPeriodByGoal.set(goal.id, cadenceOpeningPeriod);
+    }
     const ordinalAllocation =
       requirement.requirement.kind === "cadence"
         ? undefined
@@ -646,7 +722,11 @@ export function runPlannerKernel(
             window,
             asOfDate: rawInput.asOfDate,
             reconciledUnits: reconciled.units,
+            compiledPolicy,
           });
+    if (ordinalAllocation?.openingAnchor) {
+      lifetimeOpeningByGoal.set(goal.id, ordinalAllocation.openingAnchor);
+    }
     const scopedOrdinals =
       requirement.requirement.kind === "cadence"
         ? null
@@ -780,6 +860,7 @@ export function runPlannerKernel(
       rawInput.rebalanceExistingAssignments === true,
     recoverPastPlacements: rawInput.recoverPastPlacements === true,
     draftPinnedDates: rawInput.draftPinnedDates ?? {},
+    cadenceOpeningPeriodByGoal,
     idealDateContextByGoal: new Map(
       eligibleGoals.flatMap((goal) => {
         const requirement = normalizedRequirements.get(goal.id)!.requirement;
@@ -804,6 +885,7 @@ export function runPlannerKernel(
                 start: goal.start_date,
                 end: effectiveGoalEndDate,
               },
+              openingAnchor: lifetimeOpeningByGoal.get(goal.id) ?? null,
             },
           ] as const,
         ];

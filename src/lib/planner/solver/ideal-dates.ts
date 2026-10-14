@@ -1,5 +1,6 @@
 import {
   addDaysToDateString,
+  compareDateStrings,
   differenceInDateStrings,
 } from "@/lib/goals/periods";
 import { canonicalHash } from "@/lib/planner/canonical";
@@ -32,12 +33,14 @@ export function computeLifetimeIdealDate({
   targetCount,
   remainingLifetime,
   candidateDates,
+  openingAnchor = null,
 }: {
   goalId: string;
   ordinal: number;
   targetCount: number;
   remainingLifetime: DateWindow;
   candidateDates: string[];
+  openingAnchor?: string | null;
 }): string | null {
   if (
     !Number.isSafeInteger(targetCount) ||
@@ -50,6 +53,27 @@ export function computeLifetimeIdealDate({
   }
   if (candidateDates.length === 0) {
     return null;
+  }
+  if (openingAnchor) {
+    if (ordinal <= 1 || targetCount <= 1) {
+      return nearestCandidate(openingAnchor, candidateDates);
+    }
+    const spreadStart = addDaysToDateString(openingAnchor, 1);
+    const laterCandidates = candidateDates.filter(
+      (date) => date > openingAnchor
+    );
+    const spreadCandidates =
+      laterCandidates.length > 0 ? laterCandidates : candidateDates;
+    if (compareDateStrings(spreadStart, remainingLifetime.end) > 0) {
+      return nearestCandidate(remainingLifetime.end, spreadCandidates);
+    }
+    return computeLifetimeIdealDate({
+      goalId,
+      ordinal: ordinal - 1,
+      targetCount: targetCount - 1,
+      remainingLifetime: { start: spreadStart, end: remainingLifetime.end },
+      candidateDates: spreadCandidates,
+    });
   }
 
   const lifetimeDays =
@@ -76,6 +100,17 @@ export function computeLifetimeIdealDate({
   const target = addDaysToDateString(remainingLifetime.start, targetIndex);
 
   return nearestCandidate(target, candidateDates);
+}
+
+export function earliestAdmissibleDate(
+  candidateDates: string[],
+  dateCost: (date: string) => number = () => 0
+): string | null {
+  const candidates = canonicalCandidateDates(candidateDates);
+  if (candidates.length === 0) {
+    return null;
+  }
+  return candidates.find((date) => dateCost(date) === 0) ?? candidates[0]!;
 }
 
 export function computeCadenceIdealDate({

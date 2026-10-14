@@ -507,4 +507,69 @@ describe("projectWorkUnitsToSolver", () => {
     expect(result[0]?.candidateDates).not.toContain("2026-08-16");
     expect(result[0]?.idealDate).toBeNull();
   });
+
+  it("pins a fresh cadence period's first session to the earliest open day", () => {
+    const policy = createDefaultPlannerPolicy("UTC", "2026-08-01T00:00:00Z");
+    policy.restWeekdays = [0];
+    const period = { start: "2026-08-02", end: "2026-08-08" };
+    const slot = (slotNumber: number) =>
+      createWorkUnit({
+        kind: "cadence",
+        unitKey: `cadence:2026-08-02:${slotNumber}`,
+        ordinal: slotNumber,
+        periodKey: "2026-08-02",
+        placementWindow: period,
+        draftMoveWindow: period,
+        restEligible: true,
+      });
+
+    const result = projectWorkUnitsToSolver({
+      workUnits: [slot(1), slot(2)],
+      compiledPolicy: compilePlannerPolicy(policy),
+      assessments,
+      cadenceOpeningPeriodByGoal: new Map([["goal-a", "2026-08-02"]]),
+    });
+    const first = result.find((unit) => unit.unitKey.endsWith(":1"));
+    const second = result.find((unit) => unit.unitKey.endsWith(":2"));
+
+    expect(first?.idealDate).toBe("2026-08-03");
+    expect(second?.idealDate! > "2026-08-03").toBe(true);
+    expect(second?.candidateDates).toContain(second?.idealDate);
+  });
+
+  it("pins a fresh lifetime's first session to the opening anchor", () => {
+    const result = projectWorkUnitsToSolver({
+      workUnits: [
+        createWorkUnit({
+          placementWindow: { start: "2026-08-05", end: "2026-08-31" },
+          draftMoveWindow: { start: "2026-08-05", end: "2026-08-31" },
+        }),
+        createWorkUnit({
+          ordinal: 2,
+          unitKey: "total:2",
+          placementWindow: { start: "2026-08-05", end: "2026-08-31" },
+          draftMoveWindow: { start: "2026-08-05", end: "2026-08-31" },
+        }),
+      ],
+      compiledPolicy,
+      assessments,
+      idealDateContextByGoal: new Map([
+        [
+          "goal-a",
+          {
+            targetCount: 2,
+            remainingLifetime: { start: "2026-08-01", end: "2026-08-31" },
+            openingAnchor: "2026-08-05",
+          },
+        ],
+      ]),
+    });
+
+    expect(result.find((unit) => unit.ordinal === 1)?.idealDate).toBe(
+      "2026-08-05"
+    );
+    expect(
+      result.find((unit) => unit.ordinal === 2)?.idealDate! > "2026-08-05"
+    ).toBe(true);
+  });
 });
