@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   computeCadenceIdealDate,
+  computeFreshLifetimeIdealDate,
   computeLifetimeIdealDate,
+  earliestAdmissibleDate,
 } from "./ideal-dates";
 
 describe("computeLifetimeIdealDate", () => {
@@ -66,6 +68,52 @@ describe("computeLifetimeIdealDate", () => {
     expect(
       computeLifetimeIdealDate({ ...parameters, candidateDates: [] })
     ).toBeNull();
+  });
+});
+
+describe("earliestAdmissibleDate", () => {
+  const dates = ["2026-08-02", "2026-08-03", "2026-08-04"];
+
+  it("skips penalized days when an open day remains", () => {
+    expect(
+      earliestAdmissibleDate(dates, (date) => (date === "2026-08-02" ? 6 : 0))
+    ).toBe("2026-08-03");
+  });
+
+  it("uses the earliest day when every candidate is penalized", () => {
+    expect(earliestAdmissibleDate(dates, () => 6)).toBe("2026-08-02");
+    expect(earliestAdmissibleDate([])).toBeNull();
+  });
+});
+
+describe("computeFreshLifetimeIdealDate", () => {
+  const candidateDates = Array.from({ length: 12 }, (_, index) =>
+    `2026-08-${String(index + 1).padStart(2, "0")}`
+  );
+
+  it("pins the first session to the opening day and spreads the rest after it", () => {
+    const first = computeFreshLifetimeIdealDate({
+      goalId: "goal-a",
+      ordinal: 1,
+      targetCount: 3,
+      openingAnchor: "2026-08-01",
+      lifetimeEnd: "2026-08-12",
+      candidateDates,
+    });
+    const later = [2, 3].map((ordinal) =>
+      computeFreshLifetimeIdealDate({
+        goalId: "goal-a",
+        ordinal,
+        targetCount: 3,
+        openingAnchor: "2026-08-01",
+        lifetimeEnd: "2026-08-12",
+        candidateDates,
+      })
+    );
+
+    expect(first).toBe("2026-08-01");
+    expect(later[0]! > "2026-08-01" && later[0]! <= "2026-08-06").toBe(true);
+    expect(later[1]! >= "2026-08-07" && later[1]! <= "2026-08-12").toBe(true);
   });
 });
 

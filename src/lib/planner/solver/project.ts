@@ -1,5 +1,6 @@
 import { enumerateDates } from "@/lib/planner/dates";
 import { compareDateStrings } from "@/lib/goals/periods";
+import { cadenceUnitKey } from "@/lib/goals/target-basis";
 import { compareCanonicalStrings } from "@/lib/planner/canonical";
 import type { GoalAssessment } from "@/lib/planner/assessment";
 import {
@@ -8,7 +9,9 @@ import {
 } from "@/lib/planner/policy";
 import {
   computeCadenceIdealDate,
+  computeFreshLifetimeIdealDate,
   computeLifetimeIdealDate,
+  earliestAdmissibleDate,
 } from "@/lib/planner/solver/ideal-dates";
 import type { SolverUnit } from "@/lib/planner/solver/types";
 import type { PlannerWorkUnit } from "@/lib/planner/work-units";
@@ -25,6 +28,7 @@ export function projectWorkUnitsToSolver({
   recoverPastPlacements = false,
   draftPinnedDates = {},
   idealDateContextByGoal = new Map(),
+  cadenceOpeningPeriodByGoal = new Map(),
 }: {
   workUnits: PlannerWorkUnit[];
   compiledPolicy: CompiledPolicy;
@@ -36,8 +40,13 @@ export function projectWorkUnitsToSolver({
   draftPinnedDates?: Record<string, string>;
   idealDateContextByGoal?: Map<
     string,
-    { targetCount: number; remainingLifetime: DateWindow }
+    {
+      targetCount: number;
+      remainingLifetime: DateWindow;
+      openingAnchor?: string | null;
+    }
   >;
+  cadenceOpeningPeriodByGoal?: Map<string, string>;
 }): SolverUnit[] {
   const hasDraftPin = (unit: PlannerWorkUnit) =>
     draftPinnedDates[`${unit.originalGoalId}:${unit.unitKey}`] !== undefined;
@@ -152,25 +161,73 @@ export function projectWorkUnitsToSolver({
         right.source.unitKey
       );
     });
+    const openingPeriodKey = cadenceOpeningPeriodByGoal.get(goalId) ?? null;
+    const openingEntry = openingPeriodKey
+      ? entries.find(
+          (entry) =>
+            entry.source.kind === "cadence" &&
+            entry.source.periodKey === openingPeriodKey &&
+            entry.source.unitKey === cadenceUnitKey(openingPeriodKey, 1)
+        )
+      : undefined;
+    const cadenceOpeningAnchor = openingEntry
+      ? earliestAdmissibleDate(openingEntry.candidateDates, (date) =>
+          getCompiledDateCost(
+            compiledPolicy,
+            date,
+            openingEntry.source.restEligible
+          )
+        )
+      : null;
     entries.forEach((entry) => {
       const idealDate =
         entry.source.kind === "cadence"
-          ? computeCadenceIdealDate({
-              goalId,
-              periodKey: entry.source.periodKey!,
-              candidateDates: entry.candidateDates,
-            })
+          ? (() => {
+              if (
+                cadenceOpeningAnchor &&
+                entry.source.periodKey === openingPeriodKey &&
+                entry.source.unitKey === openingEntry?.source.unitKey
+              ) {
+                return cadenceOpeningAnchor;
+              }
+              const laterCandidates =
+                cadenceOpeningAnchor &&
+                entry.source.periodKey === openingPeriodKey
+                  ? entry.candidateDates.filter(
+                      (date) => date > cadenceOpeningAnchor
+                    )
+                  : entry.candidateDates;
+              return computeCadenceIdealDate({
+                goalId,
+                periodKey: entry.source.periodKey!,
+                candidateDates:
+                  laterCandidates.length > 0
+                    ? laterCandidates
+                    : entry.candidateDates,
+              });
+            })()
           : (() => {
               const context = idealDateContextByGoal.get(goalId);
-              return context
-                ? computeLifetimeIdealDate({
-                    goalId,
-                    ordinal: entry.source.ordinal,
-                    targetCount: context.targetCount,
-                    remainingLifetime: context.remainingLifetime,
-                    candidateDates: entry.candidateDates,
-                  })
-                : null;
+              if (!context) {
+                return null;
+              }
+              if (context.openingAnchor) {
+                return computeFreshLifetimeIdealDate({
+                  goalId,
+                  ordinal: entry.source.ordinal,
+                  targetCount: context.targetCount,
+                  openingAnchor: context.openingAnchor,
+                  lifetimeEnd: context.remainingLifetime.end,
+                  candidateDates: entry.candidateDates,
+                });
+              }
+              return computeLifetimeIdealDate({
+                goalId,
+                ordinal: entry.source.ordinal,
+                targetCount: context.targetCount,
+                remainingLifetime: context.remainingLifetime,
+                candidateDates: entry.candidateDates,
+              });
             })();
       solverUnits.push({
         unitKey: entry.source.unitKey,

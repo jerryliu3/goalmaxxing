@@ -119,16 +119,17 @@ describe("pure planner kernel", () => {
       })
     );
 
+    const dates = output.workUnits.map((unit) => unit.scheduledDate);
+    expect(dates[0]).toBe("2026-08-01");
+    expect(dates).toHaveLength(6);
     expect(
-      output.workUnits.map((unit) => unit.scheduledDate?.slice(0, 7))
-    ).toEqual([
-      "2026-08",
-      "2026-08",
-      "2026-08",
-      "2026-09",
-      "2026-09",
-      "2026-09",
-    ]);
+      dates.every(
+        (date, index) =>
+          date !== null && (index === 0 || date > dates[index - 1]!)
+      )
+    ).toBe(true);
+    expect(dates.some((date) => date?.startsWith("2026-08"))).toBe(true);
+    expect(dates.some((date) => date?.startsWith("2026-09"))).toBe(true);
   });
 
   it("keeps partial-month ordinal ownership identical across monthly and combined runs", () => {
@@ -1692,21 +1693,33 @@ describe("pure planner kernel", () => {
 });
 
 describe("solve intent and draft pins", () => {
-  it("keeps stable solves anchored to existing placement", () => {
+  it("places a new goal's first session on the earliest open day", () => {
     const stable = runPlannerKernel(input());
+    const dates = stable.workUnits.map((unit) => unit.scheduledDate);
 
     expect(stable.solver.placementStatus).toBe("complete");
-    expect(stable.workUnits.map((unit) => unit.scheduledDate)).toEqual([
-      "2026-08-08",
-      "2026-08-18",
-      "2026-08-27",
-    ]);
+    expect(dates[0]).toBe("2026-08-05");
+    expect(dates[1]! > "2026-08-05").toBe(true);
+    expect(dates[2]! > dates[1]!).toBe(true);
+    expect(dates[2]! <= "2026-08-31").toBe(true);
   });
 
   it("moves only the pinned unit and leaves the rest alone", () => {
     const before = runPlannerKernel(input());
+    const occupied = new Set(
+      before.workUnits
+        .filter((unit) => unit.unitKey !== "total:1")
+        .map((unit) => unit.scheduledDate)
+    );
+    const currentFirst = before.workUnits.find(
+      (unit) => unit.unitKey === "total:1"
+    )?.scheduledDate;
+    const pinDate = Array.from({ length: 27 }, (_, index) => {
+      const day = String(index + 5).padStart(2, "0");
+      return `2026-08-${day}`;
+    }).find((date) => date !== currentFirst && !occupied.has(date));
     const pinned = runPlannerKernel(
-      input({ draftPinnedDates: { "goal-a:total:1": "2026-08-20" } })
+      input({ draftPinnedDates: { "goal-a:total:1": pinDate! } })
     );
     const beforeByKey = new Map(
       before.workUnits.map((unit) => [unit.unitKey, unit.scheduledDate])
@@ -1717,7 +1730,89 @@ describe("solve intent and draft pins", () => {
 
     expect(pinned.solver.placementStatus).toBe("complete");
     expect(moved.map((unit) => unit.unitKey)).toEqual(["total:1"]);
-    expect(moved[0].scheduledDate).toBe("2026-08-20");
+    expect(moved[0].scheduledDate).toBe(pinDate);
+  });
+
+  it("places the first cadence session on the earliest open day of its period", () => {
+    const cadenceGoal = goal({
+      id: "goal-cadence",
+      recurrence_interval: "weekly",
+      target_count: 3,
+      target_basis: "period",
+      start_date: "2026-08-05",
+      end_date: "2026-08-31",
+    });
+    const policy = createDefaultPlannerPolicy("UTC", "2026-08-01T00:00:00Z");
+    policy.restWeekdays = [3];
+    const output = runPlannerKernel(
+      input({
+        asOfDate: "2026-08-05",
+        goals: [cadenceGoal],
+        policy,
+      })
+    );
+    const opening = output.workUnits
+      .filter((unit) => unit.periodKey === "2026-08-03")
+      .map((unit) => unit.scheduledDate)
+      .sort();
+    const later = output.workUnits.find(
+      (unit) => unit.periodKey === "2026-08-10"
+    );
+
+    expect(opening[0]).toBe("2026-08-06");
+    expect(opening).toHaveLength(3);
+    expect(
+      opening.every(
+        (date, index) => index === 0 || date! > opening[index - 1]!
+      )
+    ).toBe(true);
+    expect(opening.every((date) => date! <= "2026-08-09")).toBe(true);
+    expect(later?.scheduledDate! >= "2026-08-10").toBe(true);
+    expect(later?.scheduledDate! <= "2026-08-16").toBe(true);
+  });
+
+  it("skips a rest day when placing a new lifetime goal's first session", () => {
+    const policy = createDefaultPlannerPolicy("UTC", "2026-08-01T00:00:00Z");
+    policy.restWeekdays = [3];
+    const output = runPlannerKernel(
+      input({
+        asOfDate: "2026-08-05",
+        goals: [
+          goal({
+            target_count: 1,
+            start_date: "2026-08-05",
+            end_date: "2026-08-31",
+          }),
+        ],
+        policy,
+      })
+    );
+
+    expect(output.workUnits[0]?.scheduledDate).toBe("2026-08-06");
+  });
+
+  it("keeps a new daily goal on its start date when that day is a rest day", () => {
+    const policy = createDefaultPlannerPolicy("UTC", "2026-08-01T00:00:00Z");
+    policy.restWeekdays = [3];
+    const output = runPlannerKernel(
+      input({
+        asOfDate: "2026-08-05",
+        goals: [
+          goal({
+            recurrence_interval: "daily",
+            target_count: null,
+            start_date: "2026-08-05",
+            end_date: "2026-08-07",
+          }),
+        ],
+        policy,
+      })
+    );
+    const opening = output.workUnits.find(
+      (unit) => unit.periodKey === "2026-08-05"
+    );
+
+    expect(opening?.scheduledDate).toBe("2026-08-05");
   });
 
   describe("recoverPastPlacements", () => {
