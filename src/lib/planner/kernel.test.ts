@@ -521,7 +521,10 @@ describe("pure planner kernel", () => {
       )
     );
 
-    expect(monthOutputs.map((output) => output.workUnits.length)).toEqual([4, 4, 4]);
+    expect(monthOutputs.map((output) => output.workUnits.length)).toEqual([
+      5, 3, 4,
+    ]);
+    expect(monthOutputs[0]?.workUnits[0]?.scheduledDate).toBe("2026-08-05");
     const unitKeys = monthOutputs.flatMap((output) =>
       output.workUnits.map((unit) => unit.unitKey)
     );
@@ -554,8 +557,9 @@ describe("pure planner kernel", () => {
       })
     );
 
-    expect(september.workUnits.length).toBe(8);
-    expect(october.workUnits.length).toBe(4);
+    expect(september.workUnits[0]?.scheduledDate).toBe("2026-09-10");
+    expect(september.workUnits.length).toBe(5);
+    expect(october.workUnits.length).toBe(7);
     const unitKeys = [...september.workUnits, ...october.workUnits].map(
       (unit) => unit.unitKey
     );
@@ -1978,9 +1982,18 @@ describe("solve intent and draft pins", () => {
       runPlannerKernel(input({ preserveExistingAssignments: true }))
         .generationInputHash
     ).not.toBe(base);
+    const occupied = new Set(
+      runPlannerKernel(input()).workUnits.map((unit) => unit.scheduledDate)
+    );
+    const pinDate = [
+      "2026-08-06",
+      "2026-08-11",
+      "2026-08-16",
+      "2026-08-21",
+    ].find((date) => !occupied.has(date));
     expect(
       runPlannerKernel(
-        input({ draftPinnedDates: { "goal-a:total:1": "2026-08-20" } })
+        input({ draftPinnedDates: { "goal-a:total:1": pinDate! } })
       ).generationInputHash
     ).not.toBe(base);
   });
