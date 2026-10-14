@@ -33,12 +33,14 @@ export function computeLifetimeIdealDate({
   targetCount,
   remainingLifetime,
   candidateDates,
+  openingAnchor = null,
 }: {
   goalId: string;
   ordinal: number;
   targetCount: number;
   remainingLifetime: DateWindow;
   candidateDates: string[];
+  openingAnchor?: string | null;
 }): string | null {
   if (
     !Number.isSafeInteger(targetCount) ||
@@ -51,6 +53,27 @@ export function computeLifetimeIdealDate({
   }
   if (candidateDates.length === 0) {
     return null;
+  }
+  if (openingAnchor) {
+    if (ordinal <= 1 || targetCount <= 1) {
+      return nearestCandidate(openingAnchor, candidateDates);
+    }
+    const spreadStart = addDaysToDateString(openingAnchor, 1);
+    const laterCandidates = candidateDates.filter(
+      (date) => date > openingAnchor
+    );
+    const spreadCandidates =
+      laterCandidates.length > 0 ? laterCandidates : candidateDates;
+    if (compareDateStrings(spreadStart, remainingLifetime.end) > 0) {
+      return nearestCandidate(remainingLifetime.end, spreadCandidates);
+    }
+    return computeLifetimeIdealDate({
+      goalId,
+      ordinal: ordinal - 1,
+      targetCount: targetCount - 1,
+      remainingLifetime: { start: spreadStart, end: remainingLifetime.end },
+      candidateDates: spreadCandidates,
+    });
   }
 
   const lifetimeDays =
@@ -79,10 +102,6 @@ export function computeLifetimeIdealDate({
   return nearestCandidate(target, candidateDates);
 }
 
-/**
- * Earliest day that can hold a session. Rest days and blackouts are skipped
- * when any open day remains.
- */
 export function earliestAdmissibleDate(
   candidateDates: string[],
   dateCost: (date: string) => number = () => 0
@@ -92,49 +111,6 @@ export function earliestAdmissibleDate(
     return null;
   }
   return candidates.find((date) => dateCost(date) === 0) ?? candidates[0]!;
-}
-
-/**
- * A freshly planned lifetime sequence pins session 1 to the opening day and
- * spreads every later session from the next day through the end date.
- */
-export function computeFreshLifetimeIdealDate({
-  goalId,
-  ordinal,
-  targetCount,
-  openingAnchor,
-  lifetimeEnd,
-  candidateDates,
-}: {
-  goalId: string;
-  ordinal: number;
-  targetCount: number;
-  openingAnchor: string;
-  lifetimeEnd: string;
-  candidateDates: string[];
-}): string | null {
-  if (candidateDates.length === 0) {
-    return null;
-  }
-  if (ordinal <= 1 || targetCount <= 1) {
-    return nearestCandidate(openingAnchor, candidateDates);
-  }
-
-  const spreadStart = addDaysToDateString(openingAnchor, 1);
-  const laterCandidates = candidateDates.filter((date) => date > openingAnchor);
-  const spreadCandidates =
-    laterCandidates.length > 0 ? laterCandidates : candidateDates;
-  if (compareDateStrings(spreadStart, lifetimeEnd) > 0) {
-    return nearestCandidate(lifetimeEnd, spreadCandidates);
-  }
-
-  return computeLifetimeIdealDate({
-    goalId,
-    ordinal: ordinal - 1,
-    targetCount: targetCount - 1,
-    remainingLifetime: { start: spreadStart, end: lifetimeEnd },
-    candidateDates: spreadCandidates,
-  });
 }
 
 export function computeCadenceIdealDate({

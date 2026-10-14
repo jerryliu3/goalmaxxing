@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   computeCadenceIdealDate,
-  computeFreshLifetimeIdealDate,
   computeLifetimeIdealDate,
   earliestAdmissibleDate,
 } from "./ideal-dates";
@@ -86,29 +85,22 @@ describe("earliestAdmissibleDate", () => {
   });
 });
 
-describe("computeFreshLifetimeIdealDate", () => {
+describe("computeLifetimeIdealDate opening anchor", () => {
   const candidateDates = Array.from({ length: 12 }, (_, index) =>
     `2026-08-${String(index + 1).padStart(2, "0")}`
   );
+  const parameters = {
+    goalId: "goal-a",
+    targetCount: 3,
+    openingAnchor: "2026-08-01",
+    remainingLifetime: { start: "2026-08-01", end: "2026-08-12" },
+    candidateDates,
+  };
 
   it("pins the first session to the opening day and spreads the rest after it", () => {
-    const first = computeFreshLifetimeIdealDate({
-      goalId: "goal-a",
-      ordinal: 1,
-      targetCount: 3,
-      openingAnchor: "2026-08-01",
-      lifetimeEnd: "2026-08-12",
-      candidateDates,
-    });
+    const first = computeLifetimeIdealDate({ ...parameters, ordinal: 1 });
     const later = [2, 3].map((ordinal) =>
-      computeFreshLifetimeIdealDate({
-        goalId: "goal-a",
-        ordinal,
-        targetCount: 3,
-        openingAnchor: "2026-08-01",
-        lifetimeEnd: "2026-08-12",
-        candidateDates,
-      })
+      computeLifetimeIdealDate({ ...parameters, ordinal })
     );
 
     expect(first).toBe("2026-08-01");

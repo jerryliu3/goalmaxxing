@@ -9,7 +9,6 @@ import {
 } from "@/lib/planner/policy";
 import {
   computeCadenceIdealDate,
-  computeFreshLifetimeIdealDate,
   computeLifetimeIdealDate,
   earliestAdmissibleDate,
 } from "@/lib/planner/solver/ideal-dates";
@@ -208,26 +207,16 @@ export function projectWorkUnitsToSolver({
             })()
           : (() => {
               const context = idealDateContextByGoal.get(goalId);
-              if (!context) {
-                return null;
-              }
-              if (context.openingAnchor) {
-                return computeFreshLifetimeIdealDate({
-                  goalId,
-                  ordinal: entry.source.ordinal,
-                  targetCount: context.targetCount,
-                  openingAnchor: context.openingAnchor,
-                  lifetimeEnd: context.remainingLifetime.end,
-                  candidateDates: entry.candidateDates,
-                });
-              }
-              return computeLifetimeIdealDate({
-                goalId,
-                ordinal: entry.source.ordinal,
-                targetCount: context.targetCount,
-                remainingLifetime: context.remainingLifetime,
-                candidateDates: entry.candidateDates,
-              });
+              return context
+                ? computeLifetimeIdealDate({
+                    goalId,
+                    ordinal: entry.source.ordinal,
+                    targetCount: context.targetCount,
+                    remainingLifetime: context.remainingLifetime,
+                    candidateDates: entry.candidateDates,
+                    openingAnchor: context.openingAnchor,
+                  })
+                : null;
             })();
       solverUnits.push({
         unitKey: entry.source.unitKey,
