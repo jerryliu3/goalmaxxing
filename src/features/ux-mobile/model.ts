@@ -312,8 +312,14 @@ export function busiestDay(state: StudyState) {
 
 /* Goals ------------------------------------------------------------------ */
 
+export const MAX_PINS = 4;
+
 export function isPinned(state: StudyState, goal: StudyGoal) {
   return state.pinned[goal.id] ?? goal.pinned;
+}
+
+export function pinnedCount(state: StudyState) {
+  return STUDY_GOALS.filter((goal) => isPinned(state, goal)).length;
 }
 
 export function goalWeek(state: StudyState, goalId: string) {
@@ -401,6 +407,19 @@ export function dailyCounts(state: StudyState) {
     if (session.done) counts.set(session.date, (counts.get(session.date) ?? 0) + 1);
   }
   return counts;
+}
+
+/** Finished sessions per goal from `from` through today, most first. */
+export function goalCountsSince(state: StudyState, from: string) {
+  const counts = new Map<string, number>();
+  for (let date = from; date <= STUDY_TODAY; date = shiftDate(date, 1)) {
+    for (const session of daySessions(state, date)) {
+      if (session.done && session.draft !== "let-go") counts.set(session.goal.id, (counts.get(session.goal.id) ?? 0) + 1);
+    }
+  }
+  return STUDY_GOALS.map((goal) => ({ goal, count: counts.get(goal.id) ?? 0 }))
+    .filter((row) => row.count > 0)
+    .sort((left, right) => right.count - left.count);
 }
 
 /** Oldest first, ending today. */
