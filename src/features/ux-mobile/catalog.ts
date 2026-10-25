@@ -241,6 +241,33 @@ export const MOBILE_CONCEPTS: MobileConceptMeta[] = [
     scores: { firstViewport: 5, planning: 1, glance: 2, engagement: 3, discoverability: 2, build: 3, locks: 2 },
   },
   {
+    slug: "timeline",
+    number: "09",
+    name: "Timeline",
+    inspiredBy: "Structured, Fantastical, Things",
+    idea: "Time is the layout; drag to plan, pull to zoom out.",
+    chrome: "Collapsing title + week strip",
+    nesting: "Week strip → month; drag blocks into a draft",
+    tabs: {
+      calendar:
+        "The day as a time rail under a week strip, with a now line. Drag a block by its grip (or use the arrow keys) and it snaps to 15 minutes and waits for the Save bar. Pull the strip down for the month, swipe it sideways for the next week. Strength's review and anytime sessions wait in a Needs a time tray above the rail.",
+      goals:
+        "Goals in areas, the way Things groups projects, each with a progress pie for the week. Swipe a row right to complete its next session, left to move it, or hold it for the same menu. A goal page reads in time order: this week, a milestones line with today marked, then the plan.",
+      growth:
+        "One zoomable calendar: twelve heat months for the year, a month as a heat calendar, and a day with what got done. Tapping goes in; the Year, Month and Day control comes back out. Records below.",
+      social:
+        "Your day and Maya's side by side on one clock, with one cheer. Your crew and challenges below.",
+    },
+    tryThis: [
+      "Drag Tempo run's block down by its grip (or focus it and press the down arrow); it snaps to 7:45 and the Save bar counts one change.",
+      "Review Strength from the tray, choose today at 6:00 PM, and watch it land on the rail before you save.",
+      "Pick Saturday in the week strip and give Call Grandma a time.",
+      "On Growth, tap a month in the year, then a day in the month.",
+    ],
+    risk: "Drag precision on small screens. Snap to 15 minutes and offer Move.",
+    scores: { firstViewport: 4, planning: 5, glance: 4, engagement: 5, discoverability: 4, build: 3, locks: 5 },
+  },
+  {
     slug: "wallet",
     number: "10",
     name: "Wallet",
