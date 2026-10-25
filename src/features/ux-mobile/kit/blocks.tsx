@@ -10,6 +10,7 @@ import { useMobileNav } from "@/features/ux-mobile/kit/nav-context";
 import {
   Avatar,
   Chip,
+  ChipRow,
   GoalGlyph,
   HoldComplete,
   IconButton,
@@ -25,6 +26,7 @@ import {
   cadenceLabel,
   challenges,
   EFFORT_LABEL,
+  recoveryOptions,
   scheduleLabel,
   seasonStandings,
   slippedSessions,
@@ -113,6 +115,39 @@ export function SessionRow({ session, className }: { session: SessionView; class
       chevron={false}
       trailing={session.live && session.status !== "missed" ? <HoldComplete session={session} /> : null}
     />
+  );
+}
+
+/** Suggested slots for a slipped session, or let it go; both stage until the Save bar. */
+export function RerouteChips({ session, className }: { session: SessionView; className?: string }) {
+  const { dispatch } = useStudy();
+  if (session.status !== "missed" || session.draft !== null) return null;
+  return (
+    <ChipRow className={className}>
+      {recoveryOptions(session.id).map((placement) => (
+        <Chip
+          key={`${placement.date}-${placement.time}`}
+          onClick={() => dispatch({ type: "stage-move", id: session.id, placement })}
+        >
+          {placementLabel(placement)}
+        </Chip>
+      ))}
+      <Chip onClick={() => dispatch({ type: "stage-let-go", id: session.id })}>Let it go</Chip>
+    </ChipRow>
+  );
+}
+
+export function UndoStaged({ session, className }: { session: SessionView; className?: string }) {
+  const { dispatch } = useStudy();
+  if (!session.draft) return null;
+  return (
+    <button
+      type="button"
+      onClick={() => dispatch({ type: "unstage", id: session.id })}
+      className={cn("mx-press text-[14px] font-semibold", className)}
+    >
+      Undo this change
+    </button>
   );
 }
 
