@@ -264,6 +264,10 @@ export function todaySessions(state: StudyState) {
   return daySessions(state, STUDY_TODAY);
 }
 
+export function percentOf(done: number, planned: number) {
+  return planned > 0 ? Math.round((done / planned) * 100) : 0;
+}
+
 export function progressOf(sessions: SessionView[]) {
   const counted = sessions.filter((session) => session.draft !== "let-go");
   return { done: counted.filter((session) => session.done).length, planned: counted.length };
@@ -354,6 +358,16 @@ export function weeklyTotals(state: StudyState, weeks = 12): WeekTotal[] {
   });
 }
 
+export function weeklyXp(state: StudyState, weeks = 8) {
+  return Array.from({ length: weeks }, (_, index) => {
+    const weekStart = shiftDate(STUDY_WEEK_START, (index - weeks + 1) * 7);
+    const xp = sessionsInWeek(state, weekStart)
+      .filter((session) => session.done)
+      .reduce((sum, session) => sum + EFFORT_XP[session.goal.effort], 0);
+    return { weekStart, xp };
+  });
+}
+
 export function goalWeeklySeries(state: StudyState, goalId: string, weeks = 12) {
   return Array.from({ length: weeks }, (_, index) => {
     const weekStart = shiftDate(STUDY_WEEK_START, (index - weeks + 1) * 7);
@@ -387,6 +401,27 @@ export function dailyCounts(state: StudyState) {
     if (session.done) counts.set(session.date, (counts.get(session.date) ?? 0) + 1);
   }
   return counts;
+}
+
+/** Oldest first, ending today. */
+export function dailySeries(state: StudyState, days: number) {
+  const counts = dailyCounts(state);
+  return Array.from({ length: days }, (_, index) => {
+    const date = shiftDate(STUDY_TODAY, index - days + 1);
+    return { date, count: counts.get(date) ?? 0 };
+  });
+}
+
+/** Days per week with at least one finished session; the last entry is this week so far. */
+export function weeklyActiveDays(state: StudyState, weeks = 12) {
+  const counts = dailyCounts(state);
+  return Array.from({ length: weeks }, (_, index) => {
+    const weekStart = shiftDate(STUDY_WEEK_START, (index - weeks + 1) * 7);
+    const days = Array.from({ length: 7 }, (_, day) => shiftDate(weekStart, day)).filter(
+      (date) => (counts.get(date) ?? 0) > 0
+    ).length;
+    return { weekStart, days };
+  });
 }
 
 export interface HeatDay {
@@ -427,10 +462,31 @@ export function levelProgress(state: StudyState) {
   };
 }
 
-/** Twelve weekly points; this week's is provisional and moves with completions. */
-export function scoreSeries(state: StudyState) {
-  const current = STUDY_SCORE_SERIES[STUDY_SCORE_SERIES.length - 1];
-  return [...STUDY_SCORE_SERIES.slice(0, -1), current + 2 * (weekProgress(state).done - 7)];
+const SCORE_PER_SESSION = 2;
+/** The seeded current score already counts this week's seeded completions. */
+const SEEDED_WEEK_DONE = 7;
+
+function provisionalScore(weekDone: number) {
+  return STUDY_SCORE_SERIES[STUDY_SCORE_SERIES.length - 1] + SCORE_PER_SESSION * (weekDone - SEEDED_WEEK_DONE);
+}
+
+/** Weekly points, oldest first; this week's is provisional and moves with completions. */
+export function scoreSeries(state: StudyState, weeks = 12) {
+  return [...STUDY_SCORE_SERIES.slice(-weeks, -1), provisionalScore(weekProgress(state).done)];
+}
+
+/** This week's progress at the end of each day so far. */
+export function weekByDay(state: StudyState) {
+  const sessions = plannedSessions(state);
+  return WEEK_DATES.filter((date) => date <= STUDY_TODAY).map((date) => ({
+    date,
+    done: sessions.filter((session) => session.done && session.date <= date).length,
+    planned: sessions.length,
+  }));
+}
+
+export function scoreByDay(state: StudyState) {
+  return weekByDay(state).map((day) => ({ date: day.date, score: provisionalScore(day.done) }));
 }
 
 export function records(state: StudyState) {

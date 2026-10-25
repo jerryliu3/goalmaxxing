@@ -26,6 +26,11 @@ export function isThisWeek(date: string) {
   return date >= STUDY_WEEK_START && date <= WEEK_DATES[6];
 }
 
+/** Week starts for the last `count` weeks, oldest first; the last is this week. */
+export function recentWeeks(count: number) {
+  return Array.from({ length: count }, (_, index) => shiftDate(STUDY_WEEK_START, (index - count + 1) * 7));
+}
+
 export function toMinutes(time: string) {
   const [hours, minutes] = time.split(":").map(Number);
   return hours * 60 + minutes;
@@ -48,6 +53,10 @@ export function formatTime(time: string | null) {
 
 export function formatDate(date: string, pattern = "EEE, MMM d") {
   return format(parseISO(date), pattern);
+}
+
+export function weekOfLabel(weekStart: string) {
+  return weekStart === STUDY_WEEK_START ? "This week" : `Week of ${formatDate(weekStart, "MMM d")}`;
 }
 
 export function dayLabel(date: string) {
