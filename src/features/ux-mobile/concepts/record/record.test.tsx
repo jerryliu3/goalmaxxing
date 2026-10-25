@@ -46,7 +46,7 @@ describe("Record concept", () => {
     expect(within(summary).getByRole("switch", { name: "Share to Community" })).toHaveAttribute("aria-checked", "false");
 
     fireEvent.click(within(summary).getByRole("button", { name: "Done" }));
-    expect(screen.getByRole("status")).toHaveTextContent("Saved to your log");
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Saved to your log"));
     await waitFor(() => expect(screen.queryByRole("region", { name: "Summary" })).not.toBeInTheDocument());
   });
 
