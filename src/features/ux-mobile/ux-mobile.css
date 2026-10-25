@@ -1,0 +1,421 @@
+/*
+ * Phone shell for the mobile-first study (/ux/mobile). Full-bleed on phones,
+ * a framed 393×852 device on wider screens or with `.mx-device--fixed`.
+ * Theme roles only: colors come from the active theme's variables.
+ */
+
+@layer components {
+  .mx-device {
+    --mx-width: 100%;
+    --mx-height: calc(100dvh - var(--mx-chrome-offset, 0px));
+    --mx-bezel: 0px;
+    --mx-radius: 0px;
+    --mx-bezel-color: transparent;
+    --mx-status-display: none;
+    --mx-safe-top: max(env(safe-area-inset-top), 0.5rem);
+    --mx-safe-bottom: max(env(safe-area-inset-bottom), 0.25rem);
+    --mx-material: color-mix(in oklab, var(--gm-page) 80%, transparent);
+    --mx-hairline: color-mix(in oklab, var(--foreground) 12%, transparent);
+    --mx-shadow: 0 10px 30px color-mix(in oklab, var(--foreground) 14%, transparent),
+      0 1px 3px color-mix(in oklab, var(--foreground) 10%, transparent);
+
+    position: relative;
+    box-sizing: content-box;
+    width: var(--mx-width);
+    height: var(--mx-height);
+    padding: var(--mx-bezel);
+    border-radius: calc(var(--mx-radius) + var(--mx-bezel));
+    background: var(--mx-bezel-color);
+    color: var(--foreground);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  @media (min-width: 640px) {
+    .mx-device {
+      --mx-width: 393px;
+      --mx-height: 852px;
+      --mx-bezel: 8px;
+      --mx-radius: 56px;
+      --mx-bezel-color: var(--foreground);
+      --mx-status-display: flex;
+      --mx-safe-top: 54px;
+      --mx-safe-bottom: 26px;
+      box-shadow: var(--mx-shadow);
+    }
+  }
+
+  .mx-device--fixed {
+    --mx-width: 393px;
+    --mx-height: 852px;
+    --mx-bezel: 8px;
+    --mx-radius: 56px;
+    --mx-bezel-color: var(--foreground);
+    --mx-status-display: flex;
+    --mx-safe-top: 54px;
+    --mx-safe-bottom: 26px;
+    box-shadow: var(--mx-shadow);
+  }
+
+  .mx-screen {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    isolation: isolate;
+    border-radius: var(--mx-radius);
+    background: var(--gm-page);
+  }
+
+  .mx-status {
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    z-index: 70;
+    display: var(--mx-status-display);
+    height: 54px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 30px 0 40px;
+    font-size: 16px;
+    font-weight: 600;
+    pointer-events: none;
+  }
+
+  .mx-status-icons {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .mx-island {
+    position: absolute;
+    top: 11px;
+    left: 50%;
+    width: 122px;
+    height: 36px;
+    border-radius: 999px;
+    background: var(--foreground);
+    transform: translateX(-50%);
+  }
+
+  .mx-battery {
+    position: relative;
+    width: 25px;
+    height: 12px;
+    border: 1.5px solid currentColor;
+    border-radius: 4px;
+    opacity: 0.9;
+  }
+
+  .mx-battery::after {
+    position: absolute;
+    inset: 1.5px;
+    right: 5px;
+    border-radius: 1.5px;
+    background: currentColor;
+    content: "";
+  }
+
+  .mx-home-indicator {
+    position: absolute;
+    bottom: 8px;
+    left: 50%;
+    z-index: 70;
+    display: var(--mx-status-display);
+    width: 136px;
+    height: 5px;
+    border-radius: 999px;
+    background: var(--foreground);
+    transform: translateX(-50%);
+    pointer-events: none;
+  }
+
+  /* Screens ---------------------------------------------------------------- */
+
+  .mx-view {
+    position: absolute;
+    inset: 0;
+    background: var(--gm-page);
+  }
+
+  .mx-scroll {
+    position: absolute;
+    inset: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-top: calc(var(--mx-safe-top) + 44px);
+    padding-bottom: calc(var(--mx-dock, 0px) + var(--mx-safe-bottom) + 20px);
+    scrollbar-width: none;
+  }
+
+  .mx-scroll::-webkit-scrollbar {
+    display: none;
+  }
+
+  .mx-view[data-bare="true"] .mx-scroll {
+    padding-top: 0;
+  }
+
+  .mx-navbar {
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    z-index: 10;
+    display: grid;
+    grid-template-columns: minmax(44px, 1fr) auto minmax(44px, 1fr);
+    align-items: center;
+    height: calc(var(--mx-safe-top) + 44px);
+    padding: var(--mx-safe-top) 8px 0;
+    border-bottom: 0.5px solid transparent;
+    transition:
+      background-color 180ms ease,
+      border-color 180ms ease;
+  }
+
+  .mx-navbar[data-material="true"] {
+    border-bottom-color: var(--mx-hairline);
+    background: var(--mx-material);
+    -webkit-backdrop-filter: blur(20px) saturate(1.6);
+    backdrop-filter: blur(20px) saturate(1.6);
+  }
+
+  .mx-navbar-title {
+    overflow: hidden;
+    max-width: 220px;
+    font-size: 17px;
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    transition: opacity 160ms ease;
+  }
+
+  .mx-footer {
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 12;
+    padding: 12px 16px calc(var(--mx-dock, 0px) + var(--mx-safe-bottom) + 8px);
+    background: linear-gradient(to top, var(--gm-page) 72%, transparent);
+  }
+
+  /* Tab bar and dock ------------------------------------------------------- */
+
+  .mx-tabbar {
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 40;
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    align-items: start;
+    height: calc(56px + var(--mx-safe-bottom));
+    padding: 6px 6px var(--mx-safe-bottom);
+    border-top: 0.5px solid var(--mx-hairline);
+    background: var(--mx-material);
+    -webkit-backdrop-filter: blur(24px) saturate(1.6);
+    backdrop-filter: blur(24px) saturate(1.6);
+  }
+
+  .mx-tabbar[data-variant="floating"] {
+    inset-inline: 14px;
+    bottom: calc(var(--mx-safe-bottom) + 2px);
+    height: 62px;
+    padding: 5px;
+    border: 0.5px solid var(--mx-hairline);
+    border-radius: 999px;
+    box-shadow: var(--mx-shadow);
+    transition: inset-inline 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .mx-tabbar[data-variant="floating"][data-minimized="true"] {
+    inset-inline: 14px 62%;
+  }
+
+  .mx-dock {
+    position: absolute;
+    inset-inline: 0;
+    bottom: calc(var(--mx-tabbar-height, 56px) + var(--mx-safe-bottom) + 8px);
+    z-index: 38;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-inline: 10px;
+    pointer-events: none;
+  }
+
+  .mx-dock > * {
+    pointer-events: auto;
+  }
+
+  .mx-tab-pane {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    isolation: isolate;
+  }
+
+  .mx-toast {
+    position: absolute;
+    inset-inline: 10px;
+    bottom: calc(var(--mx-dock, 0px) + var(--mx-dock-stack, 0px) + var(--mx-safe-bottom) + 12px);
+    z-index: 60;
+  }
+
+  .mx-floating {
+    border: 0.5px solid var(--mx-hairline);
+    border-radius: 20px;
+    background: color-mix(in oklab, var(--card) 88%, transparent);
+    box-shadow: var(--mx-shadow);
+    -webkit-backdrop-filter: blur(24px) saturate(1.6);
+    backdrop-filter: blur(24px) saturate(1.6);
+  }
+
+  /* Sheets, menus, covers -------------------------------------------------- */
+
+  .mx-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 55;
+  }
+
+  .mx-scrim {
+    position: absolute;
+    inset: 0;
+    background: color-mix(in oklab, var(--foreground) 36%, transparent);
+  }
+
+  .mx-sheet {
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 30px 30px 0 0;
+    background: var(--card);
+    color: var(--card-foreground);
+    box-shadow: 0 -8px 30px color-mix(in oklab, var(--foreground) 16%, transparent);
+  }
+
+  .mx-sheet[data-modal="false"] {
+    border-top: 0.5px solid var(--mx-hairline);
+  }
+
+  .mx-grabber {
+    display: flex;
+    flex: none;
+    justify-content: center;
+    padding-top: 6px;
+    touch-action: none;
+    cursor: grab;
+  }
+
+  .mx-grabber::before {
+    width: 36px;
+    height: 5px;
+    border-radius: 999px;
+    background: color-mix(in oklab, var(--foreground) 22%, transparent);
+    content: "";
+  }
+
+  .mx-menu-backdrop {
+    position: absolute;
+    inset: 0;
+    background: color-mix(in oklab, var(--gm-page) 40%, transparent);
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
+  }
+
+  .mx-cover {
+    position: absolute;
+    inset: 0;
+    z-index: 50;
+    background: var(--gm-page);
+  }
+
+  .mx-pushed {
+    background: var(--gm-page);
+    box-shadow: -10px 0 30px color-mix(in oklab, var(--foreground) 10%, transparent);
+  }
+
+  .mx-edge {
+    position: absolute;
+    top: calc(var(--mx-safe-top) + 44px);
+    bottom: 0;
+    left: 0;
+    z-index: 20;
+    width: 18px;
+    touch-action: none;
+  }
+
+  /* Touch feedback --------------------------------------------------------- */
+
+  .mx-press {
+    transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), opacity 140ms ease;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  .mx-press:active {
+    transform: scale(0.97);
+  }
+
+  .mx-snap-row {
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    padding-inline: 16px;
+    scroll-padding-inline: 16px;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  .mx-snap-row::-webkit-scrollbar {
+    display: none;
+  }
+
+  .mx-snap-row > * {
+    flex: none;
+    scroll-snap-align: start;
+  }
+
+  .mx-wash {
+    background: color-mix(in oklab, var(--cat, var(--primary)) 14%, var(--card));
+  }
+
+  .mx-wash-strong {
+    background: color-mix(in oklab, var(--cat, var(--primary)) 26%, var(--card));
+  }
+
+  @keyframes mx-now-pulse {
+    0%,
+    100% {
+      box-shadow: 0 0 0 0 color-mix(in oklab, var(--gm-today) 50%, transparent);
+    }
+    50% {
+      box-shadow: 0 0 0 6px color-mix(in oklab, var(--gm-today) 0%, transparent);
+    }
+  }
+
+  .mx-now-dot {
+    animation: mx-now-pulse 2.4s ease-in-out infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .mx-press:active {
+      transform: none;
+    }
+
+    .mx-now-dot {
+      animation: none;
+    }
+
+    .mx-tabbar[data-variant="floating"] {
+      transition: none;
+    }
+  }
+}

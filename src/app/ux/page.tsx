@@ -12,6 +12,16 @@ export default function UxHubPage() {
         </h1>
         <ul className="mt-10 space-y-4">
           <li>
+            <Link className="text-lg font-semibold underline" href="/ux/mobile">
+              Mobile first — ten phone-native apps
+            </Link>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Path, Dials, Record, Shelves, Terrain, Itinerary, Bento, Deck,
+              Timeline and Wallet: every tab rebuilt for one thumb, with real
+              stacks, sheets, gestures and charts. Opens full-screen on a phone.
+            </p>
+          </li>
+          <li>
             <Link
               className="text-lg font-semibold underline"
               href="/ux/focused"
