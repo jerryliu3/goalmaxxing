@@ -164,7 +164,10 @@ describe("mobile study model", () => {
 
     const october = monthSummary(INITIAL_STUDY_STATE, "2026-10-01");
     expect(october.done).toBe(october.goals.reduce((sum, row) => sum + row.count, 0));
-    expect(monthSummary(apply({ type: "toggle-complete", id: "tempo-thu" }), "2026-10-01").done).toBe(october.done + 1);
+    expect(Object.values(october.byCategory).reduce((sum, count) => sum + (count ?? 0), 0)).toBe(october.done);
+    const afterTempo = monthSummary(apply({ type: "toggle-complete", id: "tempo-thu" }), "2026-10-01");
+    expect(afterTempo.done).toBe(october.done + 1);
+    expect(afterTempo.byCategory.health).toBe((october.byCategory.health ?? 0) + 1);
   });
 
   it("recaps the days since the last check-in", () => {

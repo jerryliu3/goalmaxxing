@@ -485,11 +485,14 @@ export function monthSummary(state: StudyState, monthStart: string) {
     if ((counts.get(date) ?? 0) > 0) activeDays += 1;
   }
   const goals = goalCountsSince(state, monthStart, end);
+  const byCategory: Partial<Record<GoalCategoryKey, number>> = {};
+  for (const { goal, count } of goals) byCategory[goal.category] = (byCategory[goal.category] ?? 0) + count;
   const within = (date: string) => date >= monthStart && date <= end;
   return {
     monthStart,
     activeDays,
     goals,
+    byCategory,
     done: goals.reduce((sum, row) => sum + row.count, 0),
     milestones: STUDY_GOALS.flatMap((goal) =>
       goal.milestones.filter((milestone) => milestone.done && within(milestone.date)).map((milestone) => ({ goal, milestone }))
