@@ -162,4 +162,29 @@ export const MOBILE_CONCEPTS: MobileConceptMeta[] = [
     risk: "The AllTrails complaint: a sheet that hides the map. The peek must be small and say something.",
     scores: { firstViewport: 4, planning: 5, glance: 4, engagement: 5, discoverability: 3, build: 3, locks: 5 },
   },
+  {
+    slug: "itinerary",
+    number: "06",
+    name: "Itinerary",
+    inspiredBy: "Airbnb",
+    idea: "Your week as a trip: now, next, later.",
+    chrome: "Tab bar + search pill",
+    nesting: "Pill → full-screen creation flow; card → detail with bottom bar",
+    tabs: {
+      calendar:
+        "A “Happening now” hero (Tempo run in 20 minutes, hold to check in), then Today, Tomorrow and This weekend as time-ordered cards. A card pushes its detail page with the action in a sticky bottom bar. A compact toggle turns the cards into rows. The “Plan something” pill opens a full-screen creation flow: what, how often, until when, then review the card.",
+      goals:
+        "Category tabs with icons over listing-style goal cards. Swipe a card's faces (cover, this week, next up) and tap the heart to pin. A goal page keeps “Complete next” in its bottom bar.",
+      growth: "Your journey as month cards you can open into a recap, and finished goals as passport stamps.",
+      social: "Messages with Maya, the crew and challenge updates. Threads carry inline cards you can cheer or join.",
+    },
+    tryThis: [
+      "Hold the Happening now control to check in to Tempo run; Launch notes becomes up next.",
+      "Tap Plan something and go through what, how often and until when to the review card.",
+      "Tap a card under Today; its page keeps the hold control in the bottom bar. Then try the compact view.",
+      "On Goals, tap the dots on Tempo run to see its faces, then tap the heart on Call Grandma.",
+    ],
+    risk: "Rich cards are tall. A busy day needs the compact mode.",
+    scores: { firstViewport: 5, planning: 3, glance: 4, engagement: 4, discoverability: 4, build: 4, locks: 3 },
+  },
 ];
