@@ -8,7 +8,7 @@ import { GoalGlyph, ListGroup, ListRow } from "@/features/ux-mobile/kit/primitiv
 import { Screen } from "@/features/ux-mobile/kit/screen";
 import { Sheet } from "@/features/ux-mobile/kit/sheet";
 import { formatDate, isThisWeek } from "@/features/ux-mobile/format";
-import type { SessionStatus, SessionView } from "@/features/ux-mobile/model";
+import { STATUS_LABEL, type SessionView } from "@/features/ux-mobile/model";
 import { STUDY_TODAY } from "@/features/ux-mobile/seed";
 
 /**
@@ -93,13 +93,6 @@ export function dayName(date: string) {
   return isThisWeek(date) ? formatDate(date, "EEEE") : formatDate(date, "EEE, MMM d");
 }
 
-const STATUS_TEXT: Record<SessionStatus, string> = {
-  done: "Done",
-  missed: "Missed",
-  open: "Later today",
-  upcoming: "Planned",
-};
-
 export function SheetSection({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section aria-label={title} className="mt-6">
@@ -131,7 +124,7 @@ export function DayRows({ sessions, record = false }: { sessions: SessionView[];
               key={session.id}
               leading={<GoalGlyph goal={session.goal} size={36} />}
               title={session.goal.title}
-              subtitle={STATUS_TEXT[session.status]}
+              subtitle={STATUS_LABEL[session.status]}
               chevron={false}
               trailing={
                 session.done ? (

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  activeMonths,
   challenges,
   checkInRecap,
   goalById,
@@ -7,6 +8,7 @@ import {
   goalProfile,
   heatmapWeeks,
   INITIAL_STUDY_STATE,
+  monthSummary,
   nextSession,
   questProgress,
   scoreSeries,
@@ -124,6 +126,21 @@ describe("mobile study model", () => {
 
     const after = goalProfile(apply({ type: "toggle-complete", id: "tempo-thu" }), tempo);
     expect(after[after.length - 1].total).toBe(profile[profile.length - 1].total + 1);
+  });
+
+  it("summarizes each month with history, this month through today", () => {
+    const months = activeMonths();
+    expect(months[0]).toBe("2026-10-01");
+    expect(months[months.length - 1]).toBe("2026-01-01");
+
+    expect(monthSummary(INITIAL_STUDY_STATE, "2026-08-01").finished.map((goal) => goal.id)).toEqual(["books12", "card"]);
+    expect(monthSummary(INITIAL_STUDY_STATE, "2026-09-01").milestones.map((row) => row.milestone.id)).toContain(
+      "tempo-10k"
+    );
+
+    const october = monthSummary(INITIAL_STUDY_STATE, "2026-10-01");
+    expect(october.done).toBe(october.goals.reduce((sum, row) => sum + row.count, 0));
+    expect(monthSummary(apply({ type: "toggle-complete", id: "tempo-thu" }), "2026-10-01").done).toBe(october.done + 1);
   });
 
   it("recaps the days since the last check-in", () => {

@@ -4,6 +4,7 @@ import {
   daysBetween,
   isThisWeek,
   lastFridayOfMonth,
+  monthEnd,
   shiftDate,
   WEEK_DATES,
   weekdayIndex,
@@ -92,6 +93,12 @@ export const WEEKDAY_SHORT = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 export const WEEKDAY_LETTER = ["M", "T", "W", "T", "F", "S", "S"];
 export const EFFORT_XP: Record<Effort, number> = { easy: 10, medium: 20, hard: 30 };
 export const EFFORT_LABEL: Record<Effort, string> = { easy: "Easy", medium: "Medium", hard: "Hard" };
+export const STATUS_LABEL: Record<SessionStatus, string> = {
+  done: "Done",
+  missed: "Missed",
+  open: "Later today",
+  upcoming: "Planned",
+};
 
 /** The last check-in was presented Tuesday morning, so today's daily recap covers Tue–Wed. */
 export const CHECK_IN_RANGE = { from: "2026-10-20", to: "2026-10-21" } as const;
@@ -419,10 +426,10 @@ export function dailyCounts(state: StudyState) {
   return counts;
 }
 
-/** Finished sessions per goal from `from` through today, most first. */
-export function goalCountsSince(state: StudyState, from: string) {
+/** Finished sessions per goal from `from` through `to` (today by default), most first. */
+export function goalCountsSince(state: StudyState, from: string, to: string = STUDY_TODAY) {
   const counts = new Map<string, number>();
-  for (let date = from; date <= STUDY_TODAY; date = shiftDate(date, 1)) {
+  for (let date = from; date <= to; date = shiftDate(date, 1)) {
     for (const session of daySessions(state, date)) {
       if (session.done && session.draft !== "let-go") counts.set(session.goal.id, (counts.get(session.goal.id) ?? 0) + 1);
     }
@@ -430,6 +437,38 @@ export function goalCountsSince(state: StudyState, from: string) {
   return STUDY_GOALS.map((goal) => ({ goal, count: counts.get(goal.id) ?? 0 }))
     .filter((row) => row.count > 0)
     .sort((left, right) => right.count - left.count);
+}
+
+/** Month starts with any history, newest first; the first is this month. */
+export function activeMonths() {
+  const months: string[] = [];
+  for (let month = `${STUDY_TODAY.slice(0, 7)}-01`; month >= `${FIRST_ACTIVE_DATE.slice(0, 7)}-01`; ) {
+    months.push(month);
+    month = `${shiftDate(month, -1).slice(0, 7)}-01`;
+  }
+  return months;
+}
+
+/** One calendar month of finished sessions; this month runs through today. */
+export function monthSummary(state: StudyState, monthStart: string) {
+  const end = monthEnd(monthStart) < STUDY_TODAY ? monthEnd(monthStart) : STUDY_TODAY;
+  const counts = dailyCounts(state);
+  let activeDays = 0;
+  for (let date = monthStart; date <= end; date = shiftDate(date, 1)) {
+    if ((counts.get(date) ?? 0) > 0) activeDays += 1;
+  }
+  const goals = goalCountsSince(state, monthStart, end);
+  const within = (date: string) => date >= monthStart && date <= end;
+  return {
+    monthStart,
+    activeDays,
+    goals,
+    done: goals.reduce((sum, row) => sum + row.count, 0),
+    milestones: STUDY_GOALS.flatMap((goal) =>
+      goal.milestones.filter((milestone) => milestone.done && within(milestone.date)).map((milestone) => ({ goal, milestone }))
+    ),
+    finished: STUDY_FINISHED_GOALS.filter((goal) => within(goal.finishedOn)),
+  };
 }
 
 /** Oldest first, ending today. */
