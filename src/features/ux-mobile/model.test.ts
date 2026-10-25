@@ -3,7 +3,10 @@ import {
   activeMonths,
   challenges,
   checkInRecap,
+  compareRecent,
+  dayTotals,
   goalById,
+  goalHistory,
   goalLifetime,
   goalProfile,
   heatmapWeeks,
@@ -126,6 +129,27 @@ describe("mobile study model", () => {
 
     const after = goalProfile(apply({ type: "toggle-complete", id: "tempo-thu" }), tempo);
     expect(after[after.length - 1].total).toBe(profile[profile.length - 1].total + 1);
+  });
+
+  it("splits this week by day and category", () => {
+    const days = dayTotals(INITIAL_STUDY_STATE);
+    expect(days.map((day) => `${day.done}/${day.planned}`)).toEqual(["3/3", "2/3", "1/1", "1/4", "0/2", "0/2", "0/2"]);
+    expect(days[0].byCategory).toEqual({ career: 1, health: 1, personal: 1 });
+    expect(dayTotals(apply({ type: "toggle-complete", id: "tempo-thu" }))[3].byCategory).toEqual({ career: 1, health: 1 });
+  });
+
+  it("compares recent averages with earlier ones", () => {
+    expect(compareRecent([1, 1, 1, 1, 2, 2, 2, 2], 4)).toEqual({ recent: 2, earlier: 1, change: 1 });
+    expect(compareRecent([3, 3], 4)).toEqual({ recent: 3, earlier: 0, change: 3 });
+  });
+
+  it("lists a goal's latest finished sessions, newest first", () => {
+    expect(goalHistory(INITIAL_STUDY_STATE, "tempo", 3).map((session) => session.date)).toEqual([
+      "2026-10-19",
+      "2026-10-17",
+      "2026-10-15",
+    ]);
+    expect(goalHistory(apply({ type: "toggle-complete", id: "tempo-thu" }), "tempo", 1)[0].date).toBe("2026-10-22");
   });
 
   it("summarizes each month with history, this month through today", () => {
