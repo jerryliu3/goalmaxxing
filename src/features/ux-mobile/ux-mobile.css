@@ -391,6 +391,31 @@
     background: color-mix(in oklab, var(--cat, var(--primary)) 26%, var(--card));
   }
 
+  .mx-perforation {
+    position: relative;
+    margin-inline: 14px;
+    border-top: 2px dashed color-mix(in oklab, currentColor 28%, transparent);
+  }
+
+  .mx-perforation::before,
+  .mx-perforation::after {
+    position: absolute;
+    top: -12px;
+    width: 22px;
+    height: 22px;
+    border-radius: 999px;
+    background: var(--gm-page);
+    content: "";
+  }
+
+  .mx-perforation::before {
+    left: -25px;
+  }
+
+  .mx-perforation::after {
+    right: -25px;
+  }
+
   @keyframes mx-now-pulse {
     0%,
     100% {

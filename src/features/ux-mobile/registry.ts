@@ -6,6 +6,7 @@ import { PathConcept } from "@/features/ux-mobile/concepts/path/path-app";
 import { RecordConcept } from "@/features/ux-mobile/concepts/record/record-app";
 import { ShelvesConcept } from "@/features/ux-mobile/concepts/shelves/shelves-app";
 import { TerrainConcept } from "@/features/ux-mobile/concepts/terrain/terrain-app";
+import { WalletConcept } from "@/features/ux-mobile/concepts/wallet/wallet-app";
 import type { TabKey } from "@/features/ux-mobile/kit/nav-context";
 
 export interface ConceptProps {
@@ -24,4 +25,5 @@ export const MOBILE_CONCEPT_VIEWS: Record<string, ComponentType<ConceptProps>> =
   terrain: TerrainConcept,
   itinerary: ItineraryConcept,
   bento: BentoConcept,
+  wallet: WalletConcept,
 };

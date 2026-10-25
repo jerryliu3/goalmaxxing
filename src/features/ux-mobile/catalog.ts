@@ -214,4 +214,31 @@ export const MOBILE_CONCEPTS: MobileConceptMeta[] = [
     risk: "Cards as the default atom. Tiles are for different kinds of things; today's sessions stay a list inside the Today detail.",
     scores: { firstViewport: 3, planning: 2, glance: 5, engagement: 4, discoverability: 3, build: 3, locks: 3 },
   },
+  {
+    slug: "wallet",
+    number: "10",
+    name: "Wallet",
+    inspiredBy: "Apple Wallet, Apple Card",
+    idea: "Goals are cards you carry; tap one and it comes forward.",
+    chrome: "Tab bar",
+    nesting: "Card stack expands; pass stubs; category-stacked bars",
+    tabs: {
+      calendar:
+        "The next session as a boarding pass: a big start time, the fields that matter, and a perforated stub with the hold control. The rest of today waits as a stacked group that fans out on tap. Strength waits as a Rebook pass; a new time stages for the Save bar.",
+      goals:
+        "A stack of goal cards in category colors. Tap one and it comes forward with its back (this week, recent sessions, the plan) while the others tuck into a pile at the bottom. A list toggle covers many goals.",
+      growth:
+        "Apple Card's weekly activity for goals: bars stacked by category, tap a day for its breakdown. XP as rewards, and each month as a statement you can open.",
+      social:
+        "The quest you share with Maya as one card with a Cheer stub, the crew card with everyone's week, and challenges as event passes you can join.",
+    },
+    tryThis: [
+      "Hold the stub on the Tempo run pass; Launch notes takes its place.",
+      "Tap Rest of today to fan the stack out, then complete a pass in place.",
+      "Rebook Strength for Saturday and save it from the bar.",
+      "On Goals, tap a card to bring it forward, then tap the pile to put it back.",
+    ],
+    risk: "A stack hides all but one card. Keep a list toggle for many goals.",
+    scores: { firstViewport: 4, planning: 2, glance: 4, engagement: 4, discoverability: 3, build: 3, locks: 4 },
+  },
 ];
