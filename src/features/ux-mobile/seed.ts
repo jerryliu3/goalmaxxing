@@ -487,9 +487,9 @@ export const STUDY_THREADS = [
     id: "challenges",
     title: "Challenge updates",
     kind: "system" as const,
-    last: "October consistency: 6 days to go",
+    last: "October consistency: 9 days left",
     time: "Yesterday",
     unread: 0,
-    messages: [{ id: "c1", from: "system", text: "October consistency: 6 days to go", time: "Yesterday" }],
+    messages: [{ id: "c1", from: "system", text: "October consistency: 9 days left", time: "Yesterday" }],
   },
 ];
