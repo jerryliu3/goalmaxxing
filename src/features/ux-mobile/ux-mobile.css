@@ -405,12 +405,27 @@
     animation: mx-now-pulse 2.4s ease-in-out infinite;
   }
 
+  @keyframes mx-jiggle {
+    0%,
+    100% {
+      rotate: -0.8deg;
+    }
+    50% {
+      rotate: 0.8deg;
+    }
+  }
+
+  .mx-jiggle {
+    animation: mx-jiggle 0.32s ease-in-out infinite;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .mx-press:active {
       transform: none;
     }
 
-    .mx-now-dot {
+    .mx-now-dot,
+    .mx-jiggle {
       animation: none;
     }
 

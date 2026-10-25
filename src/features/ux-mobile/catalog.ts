@@ -187,4 +187,31 @@ export const MOBILE_CONCEPTS: MobileConceptMeta[] = [
     risk: "Rich cards are tall. A busy day needs the compact mode.",
     scores: { firstViewport: 5, planning: 3, glance: 4, engagement: 4, discoverability: 4, build: 4, locks: 3 },
   },
+  {
+    slug: "bento",
+    number: "07",
+    name: "Bento",
+    inspiredBy: "Apple Fitness, Health",
+    idea: "A summary of tiles, each opening its own story.",
+    chrome: "Large title + edit mode",
+    nesting: "Tile zooms into detail; long-press menus",
+    tabs: {
+      calendar:
+        "A tile summary: Today's ring (2 × 2), Next up with the hold control and This week's bars (2 × 1), then Review, Coach, Maya and Check-in (1 × 1). Each tile opens its detail, and today's sessions stay a plain list inside the Today detail. Long-press a tile to move or hide it; Edit wobbles the tiles, adds remove badges and a gallery of tiles to add.",
+      goals:
+        "Goal tiles with this week's ring and an eight-week sparkline. A tile opens weekly bars you can tap, then the week, milestones and the plan.",
+      growth:
+        "Trends as sentences (the last four full weeks against the eight before them), each opening its weeks. Awards with progress, and records.",
+      social:
+        "Sharing tiles, one per person with their week ring. The crew tile is information only; the challenge tile opens your challenges.",
+    },
+    tryThis: [
+      "Tap the Today tile and hold Tempo run's control; back on Summary, the ring and Next up have moved on.",
+      "Long-press the Coach tile and move it up; long-press Maya's tile and hide it.",
+      "Tap Edit, remove Check-in, then add Level from the gallery.",
+      "On Growth, tap Sessions a week to see the weeks behind the sentence.",
+    ],
+    risk: "Cards as the default atom. Tiles are for different kinds of things; today's sessions stay a list inside the Today detail.",
+    scores: { firstViewport: 3, planning: 2, glance: 5, engagement: 4, discoverability: 3, build: 3, locks: 3 },
+  },
 ];
