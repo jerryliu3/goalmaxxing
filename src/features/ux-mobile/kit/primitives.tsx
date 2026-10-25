@@ -266,6 +266,22 @@ export function Tile({
   );
 }
 
+/** Completes or undoes a session through the one toggle, with the undo toast every surface shows. */
+export function useToggleSession() {
+  const { state, dispatch } = useStudy();
+  const nav = useMobileNav();
+  return (session: SessionView) => {
+    const done = isSessionDone(state, session.id);
+    const action = { type: "toggle-complete", id: session.id } as const;
+    const week = weekProgress(studyReducer(state, action));
+    dispatch(action);
+    nav.toast(
+      done ? `${session.goal.title} marked not done` : `${session.goal.title} done · ${week.done} of ${week.planned} this week`,
+      () => dispatch(action)
+    );
+  };
+}
+
 /** Hold-to-complete through the production toggle, with an undo toast. */
 export function HoldComplete({
   session,
@@ -278,8 +294,8 @@ export function HoldComplete({
   chrome?: "button" | "plain";
   className?: string;
 }) {
-  const { state, dispatch } = useStudy();
-  const nav = useMobileNav();
+  const { state } = useStudy();
+  const toggle = useToggleSession();
   const done = isSessionDone(state, session.id);
   return (
     <CompletionToggle
@@ -290,17 +306,7 @@ export function HoldComplete({
       disabled={!session.live}
       aria-label={`${done ? "Undo" : "Complete"} ${session.goal.title}`}
       title={done ? "Hold to undo" : "Hold to complete"}
-      onClick={() => {
-        const action = { type: "toggle-complete", id: session.id } as const;
-        const week = weekProgress(studyReducer(state, action));
-        dispatch(action);
-        nav.toast(
-          done
-            ? `${session.goal.title} marked not done`
-            : `${session.goal.title} done · ${week.done} of ${week.planned} this week`,
-          () => dispatch(action)
-        );
-      }}
+      onClick={() => toggle(session)}
     />
   );
 }
