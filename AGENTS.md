@@ -228,6 +228,10 @@ surfaces. The default is to simplify and reuse what already exists.
   Auto-rebalance switch (off by default). Goal by goal ships from the Agenda
   line in `src/features/planner/recovery`; moves save through
   `/api/planner/save`, let-gos through `/api/planner/recovery`.
+  The mobile-first study (how phone apps nest and interact, chart rules,
+  twelve principles, ten concepts across all four tabs, and a proposal for
+  the Expo app) lives in `docs/ux/goalmaxxing-mobile-first-study.md` and
+  `/ux/mobile`. It is exploratory, not a product lock.
 - Period check-in is an `AppShell` overlay, not a tab or Progress
   destination. Cadence resolves widest-first — monthly on the first of the
   month, weekly on the profile week-start day, daily otherwise — so exactly
