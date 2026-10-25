@@ -382,6 +382,16 @@ export function goalWeeklySeries(state: StudyState, goalId: string, weeks = 12) 
   });
 }
 
+/** Finished sessions to date at the end of each week since the goal started; the last point is this week so far. */
+export function goalProfile(state: StudyState, goal: StudyGoal) {
+  const weeks = daysBetween(weekStartOf(goal.startedOn), STUDY_WEEK_START) / 7 + 1;
+  let total = 0;
+  return goalWeeklySeries(state, goal.id, weeks).map((week) => {
+    total += week.done;
+    return { weekStart: week.weekStart, total };
+  });
+}
+
 /** Consecutive weeks on cadence, counting this week once its target is met. */
 export function goalStreakWeeks(state: StudyState, goal: StudyGoal) {
   if (!goal.cadence || goal.cadence.per !== "week") return 0;

@@ -137,4 +137,29 @@ export const MOBILE_CONCEPTS: MobileConceptMeta[] = [
     risk: "The Now bar costs 64 pt of every screen. It must earn that by being the fastest completion path.",
     scores: { firstViewport: 5, planning: 2, glance: 4, engagement: 4, discoverability: 4, build: 4, locks: 4 },
   },
+  {
+    slug: "terrain",
+    number: "05",
+    name: "Terrain",
+    inspiredBy: "AllTrails, Maps",
+    idea: "The month is a canvas; the sheet moves you through it.",
+    chrome: "Floating title + persistent sheet",
+    nesting: "Canvas tap retargets the sheet; trail profile scrub",
+    tabs: {
+      calendar:
+        "The month fills the screen as day cells with category dots. A persistent sheet floats over it: the peek says “Thursday · 3 left”, half shows the day, full adds the week. Tap a day to retarget the sheet. Strength's Tuesday is amber, and the sheet offers day chips to move it, staged until Save.",
+      goals:
+        "Goals as trails with effort chips and a cumulative profile of sessions to date. The trail page scrubs the profile, with passed milestones marked on it and waypoints ahead.",
+      growth: "The heatmap is the canvas. Tap a day and the sheet shows what happened, as a record with no actions.",
+      social: "The crew's week as a board, one row per person. The sheet holds challenges and the leaderboard.",
+    },
+    tryThis: [
+      "Tap Tuesday the 20th; the sheet retargets. Move Strength to Sunday and the Save bar appears.",
+      "Drag the sheet up to see the week, then tap Saturday.",
+      "On Goals, open Tempo run's trail and drag across its profile.",
+      "On Growth, tap a day in the heatmap.",
+    ],
+    risk: "The AllTrails complaint: a sheet that hides the map. The peek must be small and say something.",
+    scores: { firstViewport: 4, planning: 5, glance: 4, engagement: 5, discoverability: 3, build: 3, locks: 5 },
+  },
 ];

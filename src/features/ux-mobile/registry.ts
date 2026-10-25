@@ -3,6 +3,7 @@ import { DialsConcept } from "@/features/ux-mobile/concepts/dials/dials-app";
 import { PathConcept } from "@/features/ux-mobile/concepts/path/path-app";
 import { RecordConcept } from "@/features/ux-mobile/concepts/record/record-app";
 import { ShelvesConcept } from "@/features/ux-mobile/concepts/shelves/shelves-app";
+import { TerrainConcept } from "@/features/ux-mobile/concepts/terrain/terrain-app";
 import type { TabKey } from "@/features/ux-mobile/kit/nav-context";
 
 export interface ConceptProps {
@@ -18,4 +19,5 @@ export const MOBILE_CONCEPT_VIEWS: Record<string, ComponentType<ConceptProps>> =
   dials: DialsConcept,
   record: RecordConcept,
   shelves: ShelvesConcept,
+  terrain: TerrainConcept,
 };
