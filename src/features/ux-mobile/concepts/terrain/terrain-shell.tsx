@@ -9,7 +9,6 @@ import { Screen } from "@/features/ux-mobile/kit/screen";
 import { Sheet } from "@/features/ux-mobile/kit/sheet";
 import { formatDate, isThisWeek } from "@/features/ux-mobile/format";
 import { STATUS_LABEL, type SessionView } from "@/features/ux-mobile/model";
-import { STUDY_TODAY } from "@/features/ux-mobile/seed";
 
 /**
  * A tab root that is a canvas: the title floats, content runs edge to edge,
@@ -54,38 +53,6 @@ export function CanvasSheet({ title, subtitle, children }: { title: string; subt
       {children}
     </Sheet>
   );
-}
-
-export interface DaySummary {
-  sessions: SessionView[];
-  done: number;
-  missed: number;
-  left: number;
-  /** "3 left", "1 missed", "All done", "2 of 3 done", "2 planned" or "Nothing planned". */
-  status: string;
-}
-
-/** Only this week's slips are recoverable; older misses read as a plain count. */
-export function summarizeDay(date: string, sessions: SessionView[]): DaySummary {
-  const counted = sessions.filter((session) => session.draft !== "let-go");
-  const done = counted.filter((session) => session.done).length;
-  const missed = counted.filter(
-    (session) => session.live && session.status === "missed" && session.draft === null
-  ).length;
-  const left = counted.filter((session) => !session.done && session.status !== "missed").length;
-  const status =
-    counted.length === 0
-      ? "Nothing planned"
-      : missed > 0
-        ? `${missed} missed`
-        : date > STUDY_TODAY
-          ? `${counted.length} planned`
-          : left > 0
-            ? `${left} left`
-            : done === counted.length
-              ? "All done"
-              : `${done} of ${counted.length} done`;
-  return { sessions: counted, done, missed, left, status };
 }
 
 /** "Thursday" this week, "Wed, Oct 28" otherwise. */
