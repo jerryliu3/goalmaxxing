@@ -17,7 +17,7 @@ import {
   SecondaryButton,
 } from "@/features/ux-mobile/kit/primitives";
 import { Screen } from "@/features/ux-mobile/kit/screen";
-import { StreakWeeks } from "@/features/ux-mobile/concepts/path/path-growth";
+import { StreakWeeks } from "@/features/ux-mobile/kit/achievements";
 import { formatDate, placementLabel, shiftDate } from "@/features/ux-mobile/format";
 import {
   levelProgress,

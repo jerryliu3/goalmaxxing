@@ -1,16 +1,16 @@
 "use client";
 
+import { RecordGrid } from "@/features/ux-mobile/kit/achievements";
 import { formatNumber, ProfileButton } from "@/features/ux-mobile/kit/blocks";
 import { Ring, Sparkline } from "@/features/ux-mobile/kit/charts";
 import { useMobileNav } from "@/features/ux-mobile/kit/nav-context";
-import { Section, Stat, Tile } from "@/features/ux-mobile/kit/primitives";
+import { Section, Tile } from "@/features/ux-mobile/kit/primitives";
 import { Screen } from "@/features/ux-mobile/kit/screen";
 import { TrendPanel } from "@/features/ux-mobile/kit/trend";
 import { recentWeeks, weekOfLabel } from "@/features/ux-mobile/format";
 import {
   levelProgress,
   percentOf,
-  records,
   weeklyActiveDays,
   weeklyTotals,
   weeklyXp,
@@ -91,7 +91,6 @@ function monthOverMonth(trend: Trend, values: number[]) {
 
 export function DialsGrowth() {
   const { state } = useStudy();
-  const stats = records(state);
   const level = levelProgress(state);
   return (
     <Screen title="Growth" large trailing={<ProfileButton />}>
@@ -115,12 +114,7 @@ export function DialsGrowth() {
       </Section>
 
       <Section title="Records">
-        <div className="mx-4 grid grid-cols-2 gap-2">
-          <Stat className="rounded-[18px] bg-card p-3.5" label="Longest streak" value={`${stats.bestStreakDays} days`} />
-          <Stat className="rounded-[18px] bg-card p-3.5" label="Best week" value={`${stats.bestWeekPct}%`} />
-          <Stat className="rounded-[18px] bg-card p-3.5" label="Sessions" value={formatNumber(stats.lifetimeSessions)} />
-          <Stat className="rounded-[18px] bg-card p-3.5" label="Goals finished" value={stats.goalsFinished} />
-        </div>
+        <RecordGrid />
       </Section>
     </Screen>
   );
