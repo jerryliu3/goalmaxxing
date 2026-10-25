@@ -215,6 +215,32 @@ export const MOBILE_CONCEPTS: MobileConceptMeta[] = [
     scores: { firstViewport: 3, planning: 2, glance: 5, engagement: 4, discoverability: 3, build: 3, locks: 3 },
   },
   {
+    slug: "deck",
+    number: "08",
+    name: "Deck",
+    inspiredBy: "Stories, Tinder",
+    idea: "One card at a time, a gesture per decision.",
+    chrome: "Tab bar + progress row",
+    nesting: "Swipe deck; flip cards; story viewer",
+    tabs: {
+      calendar:
+        "Today's open sessions as a deck. Swipe right to complete, left for “not now” (back of the deck, no change to the plan), or use the buttons under it: Not now, Move and the hold control. A progress row keeps the day's shape in view and a list toggle shows it as rows. Strength's review arrives as the last card; an empty deck says “Day cleared” with tomorrow's first session.",
+      goals:
+        "A vertical pager of full-bleed goal covers, one per screen. Tap a cover to turn it over for the facts (next, this week, weeks on cadence, all time) and open the goal.",
+      growth:
+        "Story rings for This week, October, Records and Medals open a story viewer with tap zones and a progress row; each slide moves on by itself unless you reduce motion. Weekly bars, records and medals below.",
+      social: "Your people's moments as a deck: swipe right to cheer, left to move on. Your people and challenges below.",
+    },
+    tryThis: [
+      "Swipe the Tempo run card right, or hold the control under the deck; the progress row fills a segment.",
+      "Send Launch notes to the back with Not now, then clear the deck down to Strength's review card.",
+      "On Goals, tap a cover to turn it over, then open the goal.",
+      "On Growth, tap This week and let the story run into October.",
+    ],
+    risk: "It hides the shape of the day. Keep a progress row and a list toggle.",
+    scores: { firstViewport: 5, planning: 1, glance: 2, engagement: 3, discoverability: 2, build: 3, locks: 2 },
+  },
+  {
     slug: "wallet",
     number: "10",
     name: "Wallet",

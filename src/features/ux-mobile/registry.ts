@@ -1,5 +1,6 @@
 import type { ComponentType } from "react";
 import { BentoConcept } from "@/features/ux-mobile/concepts/bento/bento-app";
+import { DeckConcept } from "@/features/ux-mobile/concepts/deck/deck-app";
 import { DialsConcept } from "@/features/ux-mobile/concepts/dials/dials-app";
 import { ItineraryConcept } from "@/features/ux-mobile/concepts/itinerary/itinerary-app";
 import { PathConcept } from "@/features/ux-mobile/concepts/path/path-app";
@@ -25,5 +26,6 @@ export const MOBILE_CONCEPT_VIEWS: Record<string, ComponentType<ConceptProps>> =
   terrain: TerrainConcept,
   itinerary: ItineraryConcept,
   bento: BentoConcept,
+  deck: DeckConcept,
   wallet: WalletConcept,
 };

@@ -383,6 +383,15 @@
     scroll-snap-align: start;
   }
 
+  .mx-pager .mx-scroll {
+    scroll-padding-top: calc(var(--mx-safe-top) + 52px);
+    scroll-snap-type: y mandatory;
+  }
+
+  .mx-pager-page {
+    scroll-snap-align: start;
+  }
+
   .mx-wash {
     background: color-mix(in oklab, var(--cat, var(--primary)) 14%, var(--card));
   }
