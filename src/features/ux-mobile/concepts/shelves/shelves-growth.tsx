@@ -1,71 +1,19 @@
 "use client";
 
 import { useState } from "react";
-import { Play, X } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { Play } from "lucide-react";
 import { ProfileButton } from "@/features/ux-mobile/kit/blocks";
 import { Heatmap } from "@/features/ux-mobile/kit/charts";
 import { useMobileNav } from "@/features/ux-mobile/kit/nav-context";
-import { GoalGlyph, IconButton, ListGroup, ListRow, PrimaryButton, Section } from "@/features/ux-mobile/kit/primitives";
+import { GoalGlyph, ListGroup, ListRow, PrimaryButton, Section } from "@/features/ux-mobile/kit/primitives";
 import { Screen } from "@/features/ux-mobile/kit/screen";
-import { daysBetween, formatDate, WEEK_DATES } from "@/features/ux-mobile/format";
-import {
-  daySessions,
-  goalCountsSince,
-  heatmapWeeks,
-  records,
-  WEEKDAY_LETTER,
-  weekProgress,
-  type StudyState,
-} from "@/features/ux-mobile/model";
+import { StoryViewer, weekStory } from "@/features/ux-mobile/kit/story";
+import { formatDate } from "@/features/ux-mobile/format";
+import { goalCountsSince, heatmapWeeks, records, WEEKDAY_LETTER, weekProgress } from "@/features/ux-mobile/model";
 import { STUDY_TODAY, STUDY_WEEK_START } from "@/features/ux-mobile/seed";
 import { useStudy } from "@/features/ux-mobile/study-state";
 
 const MONTH_START = "2026-10-01";
-
-interface StorySlide {
-  key: string;
-  eyebrow: string;
-  title: string;
-  detail: string;
-}
-
-/** The findings a weekly story taps through; the share card comes last. */
-function weekStory(state: StudyState): StorySlide[] {
-  const week = weekProgress(state);
-  const top = goalCountsSince(state, STUDY_WEEK_START)[0];
-  const best = WEEK_DATES.filter((date) => date <= STUDY_TODAY)
-    .map((date) => ({ date, done: daySessions(state, date).filter((session) => session.done).length }))
-    .reduce((left, right) => (right.done > left.done ? right : left));
-  const stats = records(state);
-  const daysLeft = daysBetween(STUDY_TODAY, WEEK_DATES[6]);
-  return [
-    {
-      key: "week",
-      eyebrow: "This week so far",
-      title: `${week.done} sessions`,
-      detail: `Of ${week.planned} planned, with ${daysLeft} days to go.`,
-    },
-    {
-      key: "top",
-      eyebrow: "Your top goal",
-      title: top ? top.goal.title : "Nothing yet",
-      detail: top ? `${top.count} sessions since Monday.` : "Finish a session to start the week.",
-    },
-    {
-      key: "best",
-      eyebrow: "Your best day",
-      title: formatDate(best.date, "EEEE"),
-      detail: `${best.done} ${best.done === 1 ? "session" : "sessions"} in one day.`,
-    },
-    {
-      key: "streak",
-      eyebrow: "Days in a row",
-      title: `${stats.currentStreakDays} days`,
-      detail: `Your longest run is ${stats.bestStreakDays} days.`,
-    },
-  ];
-}
 
 export function ShelvesGrowth() {
   const { state } = useStudy();
@@ -141,34 +89,21 @@ export function ShelvesGrowth() {
   );
 }
 
-/** Tap the right side to go on, the left to go back; the last card is the one to share. */
+/** The weekly story; its last card is the one to share. */
 export function WeekStory() {
   const { state } = useStudy();
   const nav = useMobileNav();
   const slides = weekStory(state);
-  const [index, setIndex] = useState(0);
-  const sharing = index === slides.length;
-  const slide = slides[Math.min(index, slides.length - 1)];
   const week = weekProgress(state);
   const stats = records(state);
 
   return (
-    <div role="region" aria-label="Your week story" className="absolute inset-0 flex flex-col bg-primary text-primary-foreground">
-      <div className="flex gap-1 px-3 pt-[calc(var(--mx-safe-top)+6px)]" aria-hidden>
-        {[...slides, null].map((_, step) => (
-          <span key={step} className="h-[3px] flex-1 overflow-hidden rounded-full bg-primary-foreground/30">
-            <span className={cn("block h-full bg-primary-foreground", step <= index ? "w-full" : "w-0")} />
-          </span>
-        ))}
-      </div>
-      <div className="flex items-center justify-between px-4 pt-2">
-        <span className="text-[14px] font-semibold">Your week</span>
-        <IconButton label="Close" onClick={nav.dismiss} className="text-primary-foreground">
-          <X className="size-5" />
-        </IconButton>
-      </div>
-
-      {sharing ? (
+    <StoryViewer
+      label="Your week story"
+      title="Your week"
+      slides={slides}
+      onClose={nav.dismiss}
+      end={(back) => (
         <div className="flex flex-1 flex-col justify-center px-8">
           <div className="rounded-[28px] bg-primary-foreground p-6 text-primary">
             <div className="text-[13px] font-medium opacity-70">Week of {formatDate(STUDY_WEEK_START, "MMM d")}</div>
@@ -181,27 +116,11 @@ export function WeekStory() {
           >
             Share card
           </PrimaryButton>
-          <button type="button" onClick={() => setIndex(index - 1)} className="mx-press mt-3 h-11 text-[15px] font-medium">
+          <button type="button" onClick={back} className="mx-press mt-3 h-11 text-[15px] font-medium">
             Back
           </button>
         </div>
-      ) : (
-        <div className="relative flex-1">
-          <div className="pointer-events-none flex h-full flex-col justify-center px-8" aria-live="polite">
-            <div className="text-[15px] font-medium opacity-80">{slide.eyebrow}</div>
-            <div className="type-heading mt-2 text-[44px] leading-[1.05]">{slide.title}</div>
-            <div className="mt-3 text-[17px] opacity-90">{slide.detail}</div>
-          </div>
-          <button
-            type="button"
-            aria-label="Previous"
-            disabled={index === 0}
-            onClick={() => setIndex(index - 1)}
-            className="absolute inset-y-0 left-0 w-1/3"
-          />
-          <button type="button" aria-label="Next" onClick={() => setIndex(index + 1)} className="absolute inset-y-0 right-0 w-2/3" />
-        </div>
       )}
-    </div>
+    />
   );
 }
