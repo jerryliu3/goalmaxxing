@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ArrowDownAZ, LayoutList, Layers, Pin, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { CoachButton, GoalPlanList } from "@/features/ux-mobile/kit/blocks";
+import { CoachButton, GoalPlanList, usePinToggle } from "@/features/ux-mobile/kit/blocks";
 import { useMobileNav } from "@/features/ux-mobile/kit/nav-context";
 import {
   Chip,
@@ -27,7 +27,6 @@ import {
   goalWeek,
   isPinned,
   MAX_PINS,
-  pinnedCount,
 } from "@/features/ux-mobile/model";
 import { STUDY_FINISHED_GOALS, STUDY_GOALS, STUDY_TODAY, type StudyGoal } from "@/features/ux-mobile/seed";
 import { useStudy } from "@/features/ux-mobile/study-state";
@@ -39,21 +38,6 @@ const FILTERS = [
 ] as const;
 
 type Filter = (typeof FILTERS)[number]["key"];
-
-/** Pin or unpin from anywhere, holding to the four-pin limit. */
-function usePinToggle() {
-  const { state, dispatch } = useStudy();
-  const nav = useMobileNav();
-  return (goal: StudyGoal) => {
-    const pinned = isPinned(state, goal);
-    if (!pinned && pinnedCount(state) >= MAX_PINS) {
-      nav.toast(`Up to ${MAX_PINS} pins. Unpin one first.`);
-      return;
-    }
-    dispatch({ type: "toggle-pin", id: goal.id });
-    nav.toast(pinned ? `Unpinned ${goal.title}` : `Pinned ${goal.title}`);
-  };
-}
 
 export function ShelvesLibrary() {
   const { state } = useStudy();

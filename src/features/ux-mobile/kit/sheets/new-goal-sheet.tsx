@@ -1,14 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { Minus, Plus } from "lucide-react";
 import { TempoGoalCard } from "@/features/goals/tempo-goal-card";
 import { CATEGORY_PRESETS } from "@/lib/goals/category";
 import { createDefaultGoalCreationFields } from "@/lib/goals/creation-model";
 import type { GoalDifficulty } from "@/lib/goals/types";
 import { draftCardFields, MAX_DRAFT_COUNT, NEW_GOAL_DRAFT, type GoalDraft } from "@/features/ux-mobile/kit/goal-draft";
 import { useMobileNav } from "@/features/ux-mobile/kit/nav-context";
-import { Chip, IconButton, PrimaryButton } from "@/features/ux-mobile/kit/primitives";
+import { Chip, PrimaryButton, Stepper } from "@/features/ux-mobile/kit/primitives";
 import { Sheet, useSheet } from "@/features/ux-mobile/kit/sheet";
 import { EFFORT_LABEL } from "@/features/ux-mobile/model";
 
@@ -40,27 +39,16 @@ export function NewGoalSheet() {
           </Chip>
         ))}
       </div>
-      <div className="mt-4 flex items-center justify-between">
-        <span className="text-[15px]">Days a week</span>
-        <span className="flex items-center gap-1">
-          <IconButton
-            label="Fewer days"
-            variant="tinted"
-            className="size-9"
-            onClick={() => update({ count: Math.max(1, draft.count - 1) })}
-          >
-            <Minus className="size-4" />
-          </IconButton>
-          <span className="type-stat w-8 text-center text-[20px] tabular-nums">{draft.count}</span>
-          <IconButton
-            label="More days"
-            variant="tinted"
-            className="size-9"
-            onClick={() => update({ count: Math.min(MAX_DRAFT_COUNT, draft.count + 1) })}
-          >
-            <Plus className="size-4" />
-          </IconButton>
-        </span>
+      <div className="mt-4">
+        <Stepper
+          label="Days a week"
+          value={draft.count}
+          min={1}
+          max={MAX_DRAFT_COUNT}
+          lessLabel="Fewer days"
+          moreLabel="More days"
+          onChange={(count) => update({ count })}
+        />
       </div>
       <div className="mt-4 text-[13px] text-muted-foreground">Effort</div>
       <div className="mt-1.5 flex gap-2">

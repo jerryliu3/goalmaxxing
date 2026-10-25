@@ -26,6 +26,9 @@ import {
   cadenceLabel,
   challenges,
   EFFORT_LABEL,
+  isPinned,
+  MAX_PINS,
+  pinnedCount,
   recoveryOptions,
   scheduleLabel,
   seasonStandings,
@@ -149,6 +152,21 @@ export function UndoStaged({ session, className }: { session: SessionView; class
       Undo this change
     </button>
   );
+}
+
+/** Pin or unpin from anywhere, holding to the pin limit. */
+export function usePinToggle() {
+  const { state, dispatch } = useStudy();
+  const nav = useMobileNav();
+  return (goal: StudyGoal) => {
+    const pinned = isPinned(state, goal);
+    if (!pinned && pinnedCount(state) >= MAX_PINS) {
+      nav.toast(`Up to ${MAX_PINS} pins. Unpin one first.`);
+      return;
+    }
+    dispatch({ type: "toggle-pin", id: goal.id });
+    nav.toast(pinned ? `Unpinned ${goal.title}` : `Pinned ${goal.title}`);
+  };
 }
 
 /** The quiet entry into recovery: nothing happens until Review is pressed. */

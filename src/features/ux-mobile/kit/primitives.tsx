@@ -8,7 +8,9 @@ import {
   Dumbbell,
   HeartHandshake,
   Leaf,
+  Minus,
   NotebookPen,
+  Plus,
   RotateCcw,
   Route as RouteIcon,
   Target,
@@ -381,6 +383,53 @@ export function ProgressBar({
         className="h-full rounded-full bg-primary transition-[width] duration-500 motion-reduce:transition-none"
         style={{ width: `${percent}%`, ...(color ? { backgroundColor: color } : {}) }}
       />
+    </div>
+  );
+}
+
+export function Stepper({
+  label,
+  value,
+  min,
+  max,
+  lessLabel,
+  moreLabel,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  lessLabel: string;
+  moreLabel: string;
+  onChange: (value: number) => void;
+}) {
+  return (
+    <div className="flex items-center justify-between">
+      <span className="text-[15px]">{label}</span>
+      <span className="flex items-center gap-1">
+        <IconButton
+          label={lessLabel}
+          variant="tinted"
+          className="size-9"
+          disabled={value <= min}
+          onClick={() => onChange(Math.max(min, value - 1))}
+        >
+          <Minus className="size-4" />
+        </IconButton>
+        <span className="type-stat w-8 text-center text-[20px] tabular-nums" aria-live="polite">
+          {value}
+        </span>
+        <IconButton
+          label={moreLabel}
+          variant="tinted"
+          className="size-9"
+          disabled={value >= max}
+          onClick={() => onChange(Math.min(max, value + 1))}
+        >
+          <Plus className="size-4" />
+        </IconButton>
+      </span>
     </div>
   );
 }
