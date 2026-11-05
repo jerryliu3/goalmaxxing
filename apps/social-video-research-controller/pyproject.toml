@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "avoca-social-video-research-controller"
+version = "1.0.0"
+description = "Local manual social video research controller"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8.3,<9"]
+youtube = [
+  "google-api-python-client>=2.0,<3",
+  "google-auth-oauthlib>=1.2,<2",
+  "keyring>=25,<26",
+]
+
+[project.scripts]
+social-video-research-controller = "social_video_research_controller.cli:main"
+
+[tool.setuptools.package-data]
+social_video_research_controller = ["py.typed"]
