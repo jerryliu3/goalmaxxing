@@ -1,0 +1,33 @@
+{
+  "analysis": {
+    "enabled": false
+  },
+  "browser": {
+    "chrome_executable": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    "kind": "native_chrome",
+    "maximum_open_profiles": 1
+  },
+  "controller": {
+    "placement": "floating",
+    "topmost": false,
+    "url_capture": "confirmation_paste"
+  },
+  "engagement": {
+    "automatic": false
+  },
+  "network": {
+    "connection": "system",
+    "preflight": false
+  },
+  "selection": {
+    "maximum": 20,
+    "minimum": 10
+  },
+  "short_form": {
+    "enabled_platforms": [
+      "instagram",
+      "tiktok"
+    ],
+    "maximum_per_account": 3
+  }
+}
