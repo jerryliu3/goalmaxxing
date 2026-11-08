@@ -241,8 +241,11 @@ export const STUDY_RECOVERY_OPTIONS: Record<string, { date: string; time: string
   ],
 };
 
-/** Goal score for the last 11 weeks, then this week as seeded (412, +16 on last week). */
-export const STUDY_SCORE_SERIES = [318, 326, 331, 329, 340, 352, 361, 358, 370, 384, 396, 412];
+/** Goal score for the last 25 weeks, then this week as seeded (412, +16 on last week). */
+export const STUDY_SCORE_SERIES = [
+  262, 268, 271, 279, 276, 284, 290, 297, 295, 301, 306, 304, 311, 315, 318, 326, 331, 329, 340, 352, 361, 358, 370,
+  384, 396, 412,
+];
 
 export interface StudyFinishedGoal {
   id: string;
