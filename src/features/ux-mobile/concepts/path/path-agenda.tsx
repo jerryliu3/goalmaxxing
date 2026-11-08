@@ -3,7 +3,14 @@
 import { useState, type ReactNode } from "react";
 import { Check, CheckCheck, Flame, Target, Trophy, Zap } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { formatNumber, ProfileButton, SessionRow, sessionTiming } from "@/features/ux-mobile/kit/blocks";
+import {
+  formatNumber,
+  ProfileButton,
+  RerouteChips,
+  SessionRow,
+  sessionTiming,
+  UndoStaged,
+} from "@/features/ux-mobile/kit/blocks";
 import { categoryInk, categoryTile } from "@/features/ux-mobile/kit/color";
 import { useMobileNav } from "@/features/ux-mobile/kit/nav-context";
 import {
@@ -18,12 +25,11 @@ import {
 } from "@/features/ux-mobile/kit/primitives";
 import { Screen } from "@/features/ux-mobile/kit/screen";
 import { StreakWeeks } from "@/features/ux-mobile/kit/achievements";
-import { formatDate, placementLabel, shiftDate } from "@/features/ux-mobile/format";
+import { formatDate, shiftDate } from "@/features/ux-mobile/format";
 import {
   levelProgress,
   nextSession,
   records,
-  recoveryOptions,
   todaySessions,
   weekProgress,
   weekSessions,
@@ -240,7 +246,6 @@ function NodeCard({ title, children }: { title: string; children: ReactNode }) {
 
 /** The popover a node opens in place: complete, reroute, or open the guidebook. */
 function SessionCard({ session }: { session: SessionView }) {
-  const { dispatch } = useStudy();
   const nav = useMobileNav();
   const reroutable = session.status === "missed" && session.draft === null;
   return (
@@ -257,29 +262,10 @@ function SessionCard({ session }: { session: SessionView }) {
       {reroutable ? (
         <div className="mt-4">
           <p className="text-[14px]">Reroute it. Nothing changes until you save.</p>
-          <ChipRow className="mt-2 -mx-4">
-            {recoveryOptions(session.id).map((placement) => (
-              <Chip
-                key={`${placement.date}-${placement.time}`}
-                onClick={() => dispatch({ type: "stage-move", id: session.id, placement })}
-              >
-                {placementLabel(placement)}
-              </Chip>
-            ))}
-            <Chip onClick={() => dispatch({ type: "stage-let-go", id: session.id })}>Let it go</Chip>
-          </ChipRow>
+          <RerouteChips session={session} className="mt-2 -mx-4" />
         </div>
       ) : null}
-
-      {session.draft ? (
-        <button
-          type="button"
-          onClick={() => dispatch({ type: "unstage", id: session.id })}
-          className="mx-press mt-3 text-[14px] font-semibold"
-        >
-          Undo this change
-        </button>
-      ) : null}
+      <UndoStaged session={session} className="mt-3" />
 
       <SecondaryButton className="mt-4 w-full" onClick={() => nav.push("goal", { id: session.goal.id })}>
         Open guidebook

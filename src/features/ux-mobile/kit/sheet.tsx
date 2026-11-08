@@ -60,7 +60,7 @@ export function Sheet({
   detents?: Detent[];
   initialDetent?: Detent;
   modal?: boolean;
-  /** Persistent sheets inside a screen sit above the tab bar. */
+  /** Persistent sheets inside a screen sit above the tab bar and anything docked on it. */
   aboveDock?: boolean;
   onClose?: () => void;
   onDetentChange?: (detent: Detent) => void;
@@ -171,7 +171,11 @@ export function Sheet({
       <div
         ref={measure}
         className={cn("mx-layer", !modal && "pointer-events-none")}
-        style={aboveDock ? { bottom: "var(--mx-dock, 0px)" } : undefined}
+        style={
+          aboveDock
+            ? { bottom: "calc(var(--mx-dock, 0px) + var(--mx-dock-stack, 0px) + var(--mx-safe-bottom))" }
+            : undefined
+        }
       >
         {modal ? <motion.div className="mx-scrim" style={{ opacity: scrim }} onClick={close} aria-hidden /> : null}
         <motion.div

@@ -10,6 +10,7 @@ import { useMobileNav } from "@/features/ux-mobile/kit/nav-context";
 import {
   Avatar,
   Chip,
+  ChipRow,
   GoalGlyph,
   HoldComplete,
   IconButton,
@@ -25,6 +26,10 @@ import {
   cadenceLabel,
   challenges,
   EFFORT_LABEL,
+  isPinned,
+  MAX_PINS,
+  pinnedCount,
+  recoveryOptions,
   scheduleLabel,
   seasonStandings,
   slippedSessions,
@@ -99,8 +104,16 @@ export function CoachButton({ question }: { question?: string }) {
   );
 }
 
-/** A session row: the title opens the session; the hold control completes it in place. */
-export function SessionRow({ session, className }: { session: SessionView; className?: string }) {
+/** A session row: the title opens the session (a sheet by default); the hold control completes it in place. */
+export function SessionRow({
+  session,
+  onPress,
+  className,
+}: {
+  session: SessionView;
+  onPress?: () => void;
+  className?: string;
+}) {
   const nav = useMobileNav();
   return (
     <ListRow
@@ -109,11 +122,59 @@ export function SessionRow({ session, className }: { session: SessionView; class
       title={session.goal.title}
       titleClassName={cn(session.draft === "let-go" && "line-through", session.done && "text-muted-foreground")}
       subtitle={sessionTiming(session)}
-      onPress={() => nav.openSheet("session", { id: session.id })}
+      onPress={onPress ?? (() => nav.openSheet("session", { id: session.id }))}
       chevron={false}
       trailing={session.live && session.status !== "missed" ? <HoldComplete session={session} /> : null}
     />
   );
+}
+
+/** Suggested slots for a slipped session, or let it go; both stage until the Save bar. */
+export function RerouteChips({ session, className }: { session: SessionView; className?: string }) {
+  const { dispatch } = useStudy();
+  if (session.status !== "missed" || session.draft !== null) return null;
+  return (
+    <ChipRow className={className}>
+      {recoveryOptions(session.id).map((placement) => (
+        <Chip
+          key={`${placement.date}-${placement.time}`}
+          onClick={() => dispatch({ type: "stage-move", id: session.id, placement })}
+        >
+          {placementLabel(placement)}
+        </Chip>
+      ))}
+      <Chip onClick={() => dispatch({ type: "stage-let-go", id: session.id })}>Let it go</Chip>
+    </ChipRow>
+  );
+}
+
+export function UndoStaged({ session, className }: { session: SessionView; className?: string }) {
+  const { dispatch } = useStudy();
+  if (!session.draft) return null;
+  return (
+    <button
+      type="button"
+      onClick={() => dispatch({ type: "unstage", id: session.id })}
+      className={cn("mx-press text-[14px] font-semibold", className)}
+    >
+      Undo this change
+    </button>
+  );
+}
+
+/** Pin or unpin from anywhere, holding to the pin limit. */
+export function usePinToggle() {
+  const { state, dispatch } = useStudy();
+  const nav = useMobileNav();
+  return (goal: StudyGoal) => {
+    const pinned = isPinned(state, goal);
+    if (!pinned && pinnedCount(state) >= MAX_PINS) {
+      nav.toast(`Up to ${MAX_PINS} pins. Unpin one first.`);
+      return;
+    }
+    dispatch({ type: "toggle-pin", id: goal.id });
+    nav.toast(pinned ? `Unpinned ${goal.title}` : `Pinned ${goal.title}`);
+  };
 }
 
 /** The quiet entry into recovery: nothing happens until Review is pressed. */

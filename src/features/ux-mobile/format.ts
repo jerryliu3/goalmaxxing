@@ -1,4 +1,4 @@
-import { addDays, differenceInCalendarDays, format, parseISO } from "date-fns";
+import { addDays, differenceInCalendarDays, endOfMonth, format, parseISO } from "date-fns";
 import type { Placement } from "@/features/ux-mobile/model";
 import { STUDY_NOW, STUDY_TODAY, STUDY_WEEK_START } from "@/features/ux-mobile/seed";
 
@@ -36,9 +36,12 @@ export function toMinutes(time: string) {
   return hours * 60 + minutes;
 }
 
+export function monthEnd(date: string) {
+  return format(endOfMonth(parseISO(date)), "yyyy-MM-dd");
+}
+
 export function lastFridayOfMonth(date: string) {
-  const parsed = parseISO(date);
-  const lastDay = format(new Date(parsed.getFullYear(), parsed.getMonth() + 1, 0), "yyyy-MM-dd");
+  const lastDay = monthEnd(date);
   return shiftDate(lastDay, -((weekdayIndex(lastDay) - 4 + 7) % 7));
 }
 

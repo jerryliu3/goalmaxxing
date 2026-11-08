@@ -1,9 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
+  activeMonths,
   challenges,
   checkInRecap,
+  goalById,
+  goalLifetime,
+  goalProfile,
   heatmapWeeks,
   INITIAL_STUDY_STATE,
+  monthSummary,
   nextSession,
   questProgress,
   scoreSeries,
@@ -107,6 +112,35 @@ describe("mobile study model", () => {
     expect(current[0].date).toBe("2026-10-19");
     expect(current[3]).toMatchObject({ date: "2026-10-22", count: 1, future: false });
     expect(current[4].future).toBe(true);
+  });
+
+  it("climbs a goal's profile week by week to its lifetime total", () => {
+    const tempo = goalById("tempo");
+    const profile = goalProfile(INITIAL_STUDY_STATE, tempo);
+    expect(profile[0].weekStart).toBe("2026-07-27");
+    expect(profile[profile.length - 1]).toEqual({
+      weekStart: "2026-10-19",
+      total: goalLifetime(INITIAL_STUDY_STATE, "tempo"),
+    });
+    expect(profile.every((point, index) => index === 0 || point.total >= profile[index - 1].total)).toBe(true);
+
+    const after = goalProfile(apply({ type: "toggle-complete", id: "tempo-thu" }), tempo);
+    expect(after[after.length - 1].total).toBe(profile[profile.length - 1].total + 1);
+  });
+
+  it("summarizes each month with history, this month through today", () => {
+    const months = activeMonths();
+    expect(months[0]).toBe("2026-10-01");
+    expect(months[months.length - 1]).toBe("2026-01-01");
+
+    expect(monthSummary(INITIAL_STUDY_STATE, "2026-08-01").finished.map((goal) => goal.id)).toEqual(["books12", "card"]);
+    expect(monthSummary(INITIAL_STUDY_STATE, "2026-09-01").milestones.map((row) => row.milestone.id)).toContain(
+      "tempo-10k"
+    );
+
+    const october = monthSummary(INITIAL_STUDY_STATE, "2026-10-01");
+    expect(october.done).toBe(october.goals.reduce((sum, row) => sum + row.count, 0));
+    expect(monthSummary(apply({ type: "toggle-complete", id: "tempo-thu" }), "2026-10-01").done).toBe(october.done + 1);
   });
 
   it("recaps the days since the last check-in", () => {
