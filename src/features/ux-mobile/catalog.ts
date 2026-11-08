@@ -215,6 +215,59 @@ export const MOBILE_CONCEPTS: MobileConceptMeta[] = [
     scores: { firstViewport: 3, planning: 2, glance: 5, engagement: 4, discoverability: 3, build: 3, locks: 3 },
   },
   {
+    slug: "deck",
+    number: "08",
+    name: "Deck",
+    inspiredBy: "Stories, Tinder",
+    idea: "One card at a time, a gesture per decision.",
+    chrome: "Tab bar + progress row",
+    nesting: "Swipe deck; flip cards; story viewer",
+    tabs: {
+      calendar:
+        "Today's open sessions as a deck. Swipe right to complete, left for “not now” (back of the deck, no change to the plan), or use the buttons under it: Not now, Move and the hold control. A progress row keeps the day's shape in view and a list toggle shows it as rows. Strength's review arrives as the last card; an empty deck says “Day cleared” with tomorrow's first session.",
+      goals:
+        "A vertical pager of full-bleed goal covers, one per screen. Tap a cover to turn it over for the facts (next, this week, weeks on cadence, all time) and open the goal.",
+      growth:
+        "Story rings for This week, October, Records and Medals open a story viewer with tap zones and a progress row; each slide moves on by itself unless you reduce motion. Weekly bars, records and medals below.",
+      social: "Your people's moments as a deck: swipe right to cheer, left to move on. Your people and challenges below.",
+    },
+    tryThis: [
+      "Swipe the Tempo run card right, or hold the control under the deck; the progress row fills a segment.",
+      "Send Launch notes to the back with Not now, then clear the deck down to Strength's review card.",
+      "On Goals, tap a cover to turn it over, then open the goal.",
+      "On Growth, tap This week and let the story run into October.",
+    ],
+    risk: "It hides the shape of the day. Keep a progress row and a list toggle.",
+    scores: { firstViewport: 5, planning: 1, glance: 2, engagement: 3, discoverability: 2, build: 3, locks: 2 },
+  },
+  {
+    slug: "timeline",
+    number: "09",
+    name: "Timeline",
+    inspiredBy: "Structured, Fantastical, Things",
+    idea: "Time is the layout; drag to plan, pull to zoom out.",
+    chrome: "Collapsing title + week strip",
+    nesting: "Week strip → month; drag blocks into a draft",
+    tabs: {
+      calendar:
+        "The day as a time rail under a week strip, with a now line. Drag a block by its grip (or use the arrow keys) and it snaps to 15 minutes and waits for the Save bar. Pull the strip down for the month, swipe it sideways for the next week. Strength's review and anytime sessions wait in a Needs a time tray above the rail.",
+      goals:
+        "Goals in areas, the way Things groups projects, each with a progress pie for the week. Swipe a row right to complete its next session, left to move it, or hold it for the same menu. A goal page reads in time order: this week, a milestones line with today marked, then the plan.",
+      growth:
+        "One zoomable calendar: twelve heat months for the year, a month as a heat calendar, and a day with what got done. Tapping goes in; the Year, Month and Day control comes back out. Records below.",
+      social:
+        "Your day and Maya's side by side on one clock, with one cheer. Your crew and challenges below.",
+    },
+    tryThis: [
+      "Drag Tempo run's block down by its grip (or focus it and press the down arrow); it snaps to 7:45 and the Save bar counts one change.",
+      "Review Strength from the tray, choose today at 6:00 PM, and watch it land on the rail before you save.",
+      "Pick Saturday in the week strip and give Call Grandma a time.",
+      "On Growth, tap a month in the year, then a day in the month.",
+    ],
+    risk: "Drag precision on small screens. Snap to 15 minutes and offer Move.",
+    scores: { firstViewport: 4, planning: 5, glance: 4, engagement: 5, discoverability: 4, build: 3, locks: 5 },
+  },
+  {
     slug: "wallet",
     number: "10",
     name: "Wallet",

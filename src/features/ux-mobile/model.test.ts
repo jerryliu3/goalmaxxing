@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { monthDays } from "@/features/ux-mobile/format";
 import {
   activeMonths,
   challenges,
   checkInRecap,
   compareRecent,
+  daySessions,
   dayTotals,
   goalById,
   goalHistory,
@@ -17,6 +19,7 @@ import {
   scoreSeries,
   slippedSessions,
   studyReducer,
+  summarizeDay,
   teamProgress,
   todayProgress,
   todaySessions,
@@ -136,6 +139,25 @@ describe("mobile study model", () => {
     expect(days.map((day) => `${day.done}/${day.planned}`)).toEqual(["3/3", "2/3", "1/1", "1/4", "0/2", "0/2", "0/2"]);
     expect(days[0].byCategory).toEqual({ career: 1, health: 1, personal: 1 });
     expect(dayTotals(apply({ type: "toggle-complete", id: "tempo-thu" }))[3].byCategory).toEqual({ career: 1, health: 1 });
+  });
+
+  it("sums up a day in a few words, with this week's slip as the only miss", () => {
+    const status = (state: ReturnType<typeof apply>, date: string) => summarizeDay(date, daySessions(state, date)).status;
+    expect(status(INITIAL_STUDY_STATE, "2026-10-19")).toBe("All done");
+    expect(status(INITIAL_STUDY_STATE, "2026-10-20")).toBe("1 missed");
+    expect(status(INITIAL_STUDY_STATE, "2026-10-22")).toBe("3 left");
+    expect(status(INITIAL_STUDY_STATE, "2026-10-24")).toBe("2 planned");
+
+    const moved = apply({ type: "stage-move", id: "strength-tue", placement: { date: "2026-10-25", time: "10:00" } });
+    expect(status(moved, "2026-10-20")).toBe("All done");
+    expect(status(moved, "2026-10-25")).toBe("3 planned");
+  });
+
+  it("pads a month grid to whole Monday-first weeks", () => {
+    const days = monthDays("2026-10-01");
+    expect(days).toHaveLength(35);
+    expect(days[0]).toBe("2026-09-28");
+    expect(days[days.length - 1]).toBe("2026-11-01");
   });
 
   it("compares recent averages with earlier ones", () => {

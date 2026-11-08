@@ -45,6 +45,16 @@ export function lastFridayOfMonth(date: string) {
   return shiftDate(lastDay, -((weekdayIndex(lastDay) - 4 + 7) % 7));
 }
 
+/** Monday-first days covering the month, padded to whole weeks. */
+export function monthDays(monthStart: string) {
+  const end = monthEnd(monthStart);
+  const days: string[] = [];
+  for (let date = weekStartOf(monthStart); date <= end || days.length % 7 !== 0; date = shiftDate(date, 1)) {
+    days.push(date);
+  }
+  return days;
+}
+
 /* Formatting ------------------------------------------------------------- */
 
 export function formatTime(time: string | null) {

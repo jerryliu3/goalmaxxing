@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { CanvasRoot, CanvasSheet, DayRows, summarizeDay } from "@/features/ux-mobile/concepts/terrain/terrain-shell";
+import { CanvasRoot, CanvasSheet, DayRows } from "@/features/ux-mobile/concepts/terrain/terrain-shell";
 import { Heatmap } from "@/features/ux-mobile/kit/charts";
 import { Stat } from "@/features/ux-mobile/kit/primitives";
 import { formatDate, weekOfLabel, weekStartOf } from "@/features/ux-mobile/format";
-import { daySessions, heatmapWeeks, records, weeklyTotals } from "@/features/ux-mobile/model";
+import { daySessions, heatmapWeeks, records, summarizeDay, weeklyTotals } from "@/features/ux-mobile/model";
 import { STUDY_TODAY } from "@/features/ux-mobile/seed";
 import { useStudy } from "@/features/ux-mobile/study-state";
 
