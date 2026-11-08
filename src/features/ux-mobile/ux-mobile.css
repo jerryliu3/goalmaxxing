@@ -391,6 +391,31 @@
     background: color-mix(in oklab, var(--cat, var(--primary)) 26%, var(--card));
   }
 
+  .mx-perforation {
+    position: relative;
+    margin-inline: 14px;
+    border-top: 2px dashed color-mix(in oklab, currentColor 28%, transparent);
+  }
+
+  .mx-perforation::before,
+  .mx-perforation::after {
+    position: absolute;
+    top: -12px;
+    width: 22px;
+    height: 22px;
+    border-radius: 999px;
+    background: var(--gm-page);
+    content: "";
+  }
+
+  .mx-perforation::before {
+    left: -25px;
+  }
+
+  .mx-perforation::after {
+    right: -25px;
+  }
+
   @keyframes mx-now-pulse {
     0%,
     100% {
@@ -405,12 +430,27 @@
     animation: mx-now-pulse 2.4s ease-in-out infinite;
   }
 
+  @keyframes mx-jiggle {
+    0%,
+    100% {
+      rotate: -0.8deg;
+    }
+    50% {
+      rotate: 0.8deg;
+    }
+  }
+
+  .mx-jiggle {
+    animation: mx-jiggle 0.32s ease-in-out infinite;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .mx-press:active {
       transform: none;
     }
 
-    .mx-now-dot {
+    .mx-now-dot,
+    .mx-jiggle {
       animation: none;
     }
 

@@ -1,10 +1,9 @@
 "use client";
 
 import { Check, Stamp } from "lucide-react";
-import type { GoalCategoryKey } from "@cadence/shared/brand";
 import { ProfileButton } from "@/features/ux-mobile/kit/blocks";
 import { SegmentBar } from "@/features/ux-mobile/kit/charts";
-import { categoryInk } from "@/features/ux-mobile/kit/color";
+import { categoryInk, categorySegments } from "@/features/ux-mobile/kit/color";
 import { useMobileNav } from "@/features/ux-mobile/kit/nav-context";
 import { GoalGlyph, ListGroup, ListRow, Section, SnapRow, Stat, Tile } from "@/features/ux-mobile/kit/primitives";
 import { Screen } from "@/features/ux-mobile/kit/screen";
@@ -23,12 +22,6 @@ function sessionsText(count: number) {
 
 function monthLabel(month: string) {
   return formatDate(month, "MMMM yyyy");
-}
-
-function categoryMix(summary: MonthSummary) {
-  const totals = new Map<GoalCategoryKey, number>();
-  for (const row of summary.goals) totals.set(row.goal.category, (totals.get(row.goal.category) ?? 0) + row.count);
-  return [...totals].map(([category, value]) => ({ key: category, value, color: categoryInk(category) }));
 }
 
 /** Your journey as months you can open, and every finished goal as a stamp. */
@@ -53,7 +46,7 @@ export function ItineraryGrowth() {
             <Stat label="Sessions" value={current.done} />
             <Stat label="Active days" value={current.activeDays} />
           </div>
-          <SegmentBar segments={categoryMix(current)} label="Sessions by category this month" className="mt-4" />
+          <SegmentBar segments={categorySegments(current.byCategory)} label="Sessions by category this month" className="mt-4" />
           <div className="mt-4 flex items-center gap-2">
             {current.goals.slice(0, 4).map(({ goal }) => (
               <GoalGlyph key={goal.id} goal={goal} size={30} />
@@ -79,7 +72,12 @@ export function ItineraryGrowth() {
               </div>
               <div className="type-stat mt-1 text-[30px] leading-none tabular-nums">{summary.done}</div>
               <div className="text-[13px] text-muted-foreground">sessions</div>
-              <SegmentBar segments={categoryMix(summary)} height={6} label={`${monthLabel(summary.monthStart)} by category`} className="mt-3" />
+              <SegmentBar
+                segments={categorySegments(summary.byCategory)}
+                height={6}
+                label={`${monthLabel(summary.monthStart)} by category`}
+                className="mt-3"
+              />
               {summary.finished.length > 0 ? (
                 <div className="mt-2 flex items-center gap-1 text-[12px] font-medium">
                   <Stamp className="size-3.5" aria-hidden />
@@ -139,7 +137,7 @@ export function ItineraryMonthScreen({ month }: { month: string }) {
       {summary.goals.length > 0 ? (
         <Section title="By category">
           <div className="px-4">
-            <SegmentBar segments={categoryMix(summary)} height={12} label={`${monthLabel(month)} by category`} />
+            <SegmentBar segments={categorySegments(summary.byCategory)} height={12} label={`${monthLabel(month)} by category`} />
           </div>
         </Section>
       ) : null}

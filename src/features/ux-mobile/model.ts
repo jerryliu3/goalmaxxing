@@ -343,6 +343,13 @@ export function goalLifetime(state: StudyState, goalId: string) {
   return past + goalWeek(state, goalId).done;
 }
 
+/** A goal's latest finished sessions, newest first. */
+export function goalHistory(state: StudyState, goalId: string, limit = 5) {
+  const past = PAST_SESSIONS.filter((session) => session.goalId === goalId && session.done).map(storedView);
+  const current = goalWeek(state, goalId).sessions.filter((session) => session.done);
+  return sortSessions([...past, ...current]).reverse().slice(0, limit);
+}
+
 export interface WeekTotal {
   weekStart: string;
   done: number;
@@ -350,12 +357,32 @@ export interface WeekTotal {
   byCategory: Partial<Record<GoalCategoryKey, number>>;
 }
 
-function totalsFor(weekStart: string, sessions: SessionView[]): WeekTotal {
+function categoryCounts(sessions: SessionView[]) {
   const byCategory: Partial<Record<GoalCategoryKey, number>> = {};
   for (const session of sessions) {
     if (session.done) byCategory[session.goal.category] = (byCategory[session.goal.category] ?? 0) + 1;
   }
-  return { weekStart, ...progressOf(sessions), byCategory };
+  return byCategory;
+}
+
+function totalsFor(weekStart: string, sessions: SessionView[]): WeekTotal {
+  return { weekStart, ...progressOf(sessions), byCategory: categoryCounts(sessions) };
+}
+
+/** This week day by day, with finished sessions split by category. */
+export function dayTotals(state: StudyState) {
+  return WEEK_DATES.map((date) => {
+    const sessions = daySessions(state, date).filter((session) => session.draft !== "let-go");
+    return { date, ...progressOf(sessions), byCategory: categoryCounts(sessions), sessions };
+  });
+}
+
+/** The average of the last `recent` values against the average of the ones before them. */
+export function compareRecent(values: number[], recent = 4) {
+  const average = (list: number[]) => (list.length > 0 ? list.reduce((sum, value) => sum + value, 0) / list.length : 0);
+  const now = average(values.slice(-recent));
+  const before = average(values.slice(0, -recent));
+  return { recent: now, earlier: before, change: now - before };
 }
 
 function sessionsInWeek(state: StudyState, weekStart: string) {
@@ -458,11 +485,14 @@ export function monthSummary(state: StudyState, monthStart: string) {
     if ((counts.get(date) ?? 0) > 0) activeDays += 1;
   }
   const goals = goalCountsSince(state, monthStart, end);
+  const byCategory: Partial<Record<GoalCategoryKey, number>> = {};
+  for (const { goal, count } of goals) byCategory[goal.category] = (byCategory[goal.category] ?? 0) + count;
   const within = (date: string) => date >= monthStart && date <= end;
   return {
     monthStart,
     activeDays,
     goals,
+    byCategory,
     done: goals.reduce((sum, row) => sum + row.count, 0),
     milestones: STUDY_GOALS.flatMap((goal) =>
       goal.milestones.filter((milestone) => milestone.done && within(milestone.date)).map((milestone) => ({ goal, milestone }))

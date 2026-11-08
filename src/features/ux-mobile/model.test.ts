@@ -3,7 +3,10 @@ import {
   activeMonths,
   challenges,
   checkInRecap,
+  compareRecent,
+  dayTotals,
   goalById,
+  goalHistory,
   goalLifetime,
   goalProfile,
   heatmapWeeks,
@@ -128,6 +131,27 @@ describe("mobile study model", () => {
     expect(after[after.length - 1].total).toBe(profile[profile.length - 1].total + 1);
   });
 
+  it("splits this week by day and category", () => {
+    const days = dayTotals(INITIAL_STUDY_STATE);
+    expect(days.map((day) => `${day.done}/${day.planned}`)).toEqual(["3/3", "2/3", "1/1", "1/4", "0/2", "0/2", "0/2"]);
+    expect(days[0].byCategory).toEqual({ career: 1, health: 1, personal: 1 });
+    expect(dayTotals(apply({ type: "toggle-complete", id: "tempo-thu" }))[3].byCategory).toEqual({ career: 1, health: 1 });
+  });
+
+  it("compares recent averages with earlier ones", () => {
+    expect(compareRecent([1, 1, 1, 1, 2, 2, 2, 2], 4)).toEqual({ recent: 2, earlier: 1, change: 1 });
+    expect(compareRecent([3, 3], 4)).toEqual({ recent: 3, earlier: 0, change: 3 });
+  });
+
+  it("lists a goal's latest finished sessions, newest first", () => {
+    expect(goalHistory(INITIAL_STUDY_STATE, "tempo", 3).map((session) => session.date)).toEqual([
+      "2026-10-19",
+      "2026-10-17",
+      "2026-10-15",
+    ]);
+    expect(goalHistory(apply({ type: "toggle-complete", id: "tempo-thu" }), "tempo", 1)[0].date).toBe("2026-10-22");
+  });
+
   it("summarizes each month with history, this month through today", () => {
     const months = activeMonths();
     expect(months[0]).toBe("2026-10-01");
@@ -140,7 +164,10 @@ describe("mobile study model", () => {
 
     const october = monthSummary(INITIAL_STUDY_STATE, "2026-10-01");
     expect(october.done).toBe(october.goals.reduce((sum, row) => sum + row.count, 0));
-    expect(monthSummary(apply({ type: "toggle-complete", id: "tempo-thu" }), "2026-10-01").done).toBe(october.done + 1);
+    expect(Object.values(october.byCategory).reduce((sum, count) => sum + (count ?? 0), 0)).toBe(october.done);
+    const afterTempo = monthSummary(apply({ type: "toggle-complete", id: "tempo-thu" }), "2026-10-01");
+    expect(afterTempo.done).toBe(october.done + 1);
+    expect(afterTempo.byCategory.health).toBe((october.byCategory.health ?? 0) + 1);
   });
 
   it("recaps the days since the last check-in", () => {
