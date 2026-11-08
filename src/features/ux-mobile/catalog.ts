@@ -87,4 +87,54 @@ export const MOBILE_CONCEPTS: MobileConceptMeta[] = [
     risk: "This is Direction C's shape. It only works if the dials stay compact and the next action stays in the first viewport.",
     scores: { firstViewport: 3, planning: 2, glance: 5, engagement: 4, discoverability: 4, build: 4, locks: 3 },
   },
+  {
+    slug: "record",
+    number: "03",
+    name: "Record",
+    inspiredBy: "Strava",
+    idea: "Do it, then see it land in your story.",
+    chrome: "Tab bar with a center Log",
+    nesting: "Full-screen log flow; chart → week → session",
+    tabs: {
+      calendar:
+        "A week summary line, today's sessions, the review card, then coming up. The center Log opens a full-screen flow: pick today's session, an optional timer, hold to finish, then a summary with Share to Community off by default.",
+      goals: "Goal cards with three stats and mini weekly bars that push goal detail with weekly splits and best efforts.",
+      growth:
+        "Progress as weekly bars with range chips: tap a bar to list that week, tap a session for its detail. Then the weekly-streak calendar and a trophy case.",
+      social: "A feed of partner and team activity with kudos, and challenges as a segment. The feed lives here, never on Agenda.",
+    },
+    tryThis: [
+      "Tap the center Log, pick Tempo run, start the timer, then hold to finish.",
+      "On the summary, Share to Community starts off; Done saves it to your log only.",
+      "On Growth, switch to 6M, tap this week's bar, then Tuesday's Strength.",
+      "On Community, give Maya's yoga kudos.",
+    ],
+    risk: "Feeds grow. Cap it to people you chose and the last seven days.",
+    scores: { firstViewport: 4, planning: 2, glance: 3, engagement: 3, discoverability: 5, build: 4, locks: 3 },
+  },
+  {
+    slug: "shelves",
+    number: "04",
+    name: "Shelves",
+    inspiredBy: "Spotify",
+    idea: "Resume first; the next session always in reach.",
+    chrome: "Tab bar + Now bar accessory",
+    nesting: "Now bar → Now view; library pins; recap stories",
+    tabs: {
+      calendar:
+        "A greeting, category chips, a 2 × 3 grid of goals to jump back into, then shelves for Today, This week, Coach suggestions and Maya's week. The Now bar docks the next session above the tab bar on every tab and opens a full Now view with this week's progress, a coach tip and the queue.",
+      goals:
+        "A Library with Goals, Tasks and Finished chips, a sort, a grid or list, and up to four pins (long-press). A goal page reads like a playlist: art, one big hold control, sessions as tracks.",
+      growth: "A “Your week” story you tap through, ending on a share card; your top goals this month and a month heatmap you can tap.",
+      social: "A Blend with Maya: the days you both showed up, your shared quest and a cheer. Friend activity below.",
+    },
+    tryThis: [
+      "Hold the control on the Now bar to complete Tempo run; the bar moves on to Launch notes.",
+      "Tap the Now bar to expand it, then pick a session from Up next.",
+      "On Goals, long-press Call Grandma and pin it; it moves up with the other pins.",
+      "On Growth, tap Your week and tap through the story to the share card.",
+    ],
+    risk: "The Now bar costs 64 pt of every screen. It must earn that by being the fastest completion path.",
+    scores: { firstViewport: 5, planning: 2, glance: 4, engagement: 4, discoverability: 4, build: 4, locks: 4 },
+  },
 ];
