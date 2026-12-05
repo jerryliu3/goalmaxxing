@@ -9,6 +9,21 @@ export type Json =
 export type Database = {
   private: {
     Tables: {
+      completion_schedule_restores: {
+        Row: {
+          completion_id: string
+          restore_date: string
+        }
+        Insert: {
+          completion_id: string
+          restore_date: string
+        }
+        Update: {
+          completion_id?: string
+          restore_date?: string
+        }
+        Relationships: []
+      }
       external_mutation_receipts: {
         Row: {
           created_at: string

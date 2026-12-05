@@ -7,7 +7,7 @@ import { CoachButton, GoalPlanList, ProfileButton, SessionRow } from "@/features
 import { Pips } from "@/features/ux-mobile/kit/charts";
 import { categoryTile } from "@/features/ux-mobile/kit/color";
 import { useMobileNav } from "@/features/ux-mobile/kit/nav-context";
-import { GoalGlyph, goalIcon, IconButton, ListGroup, ListRow, Section } from "@/features/ux-mobile/kit/primitives";
+import { GoalGlyph, GoalIcon, IconButton, ListGroup, ListRow, Section } from "@/features/ux-mobile/kit/primitives";
 import { Screen } from "@/features/ux-mobile/kit/screen";
 import { formatDate, formatTime, placementLabel } from "@/features/ux-mobile/format";
 import { cadenceLabel, goalById, goalHistory, goalNext, goalStreakWeeks, goalWeek } from "@/features/ux-mobile/model";
@@ -28,7 +28,6 @@ function GoalCard({ goal, expanded, onPress }: { goal: StudyGoal; expanded?: boo
   const week = goalWeek(state, goal.id);
   const next = goalNext(state, goal.id);
   const streak = goalStreakWeeks(state, goal);
-  const Icon = goalIcon(goal);
   const nextText = next ? placementLabel(next) : week.planned > 0 ? "Done for the week" : "Not this week";
   return (
     <div
@@ -46,7 +45,7 @@ function GoalCard({ goal, expanded, onPress }: { goal: StudyGoal; expanded?: boo
       ) : null}
       <div className="pointer-events-none relative flex h-full flex-col px-4 pb-4 pt-3.5">
         <div className="flex h-9 items-center gap-2.5">
-          <Icon className="size-5 shrink-0" aria-hidden />
+          <GoalIcon goal={goal} className="size-5 shrink-0" />
           <span className="type-item min-w-0 flex-1 truncate text-[17px]">{goal.title}</span>
           {week.planned > 0 ? (
             <span className="text-[15px] font-semibold tabular-nums">

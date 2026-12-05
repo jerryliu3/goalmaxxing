@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   extendDailyRecapToLastCheckIn,
+  resolveBriefingPeriod,
   resolveDigestPeriod,
 } from "./period";
 
@@ -102,5 +103,55 @@ describe("resolveDigestPeriod", () => {
 
     expect(extendDailyRecapToLastCheckIn(weekly, "2026-09-03")).toBe(weekly);
     expect(extendDailyRecapToLastCheckIn(daily, "2026-09-09")).toBe(daily);
+  });
+});
+
+describe("resolveBriefingPeriod", () => {
+  it("allows forcing a weekly or daily briefing on any day", () => {
+    // 2026-09-09 is a Wednesday; default digest is daily, but weekly can be requested explicitly.
+    expect(
+      resolveBriefingPeriod({ localDate: "2026-09-09", weekStartsOn: 1, kind: "weekly" })
+    ).toEqual({
+      kind: "weekly",
+      periodKey: "2026-09-07",
+      recapStart: "2026-08-31",
+      recapEnd: "2026-09-06",
+      aheadStart: "2026-09-07",
+      aheadEnd: "2026-09-13",
+    });
+
+    // 2026-09-01 is a month start, but daily briefing can be requested explicitly.
+    expect(
+      resolveBriefingPeriod({ localDate: "2026-09-01", weekStartsOn: 1, kind: "daily" })
+    ).toEqual({
+      kind: "daily",
+      periodKey: "2026-09-01",
+      recapStart: "2026-08-31",
+      recapEnd: "2026-08-31",
+      aheadStart: "2026-09-01",
+      aheadEnd: "2026-09-01",
+    });
+  });
+
+  it("applies custom recap and ahead date bounds", () => {
+    expect(
+      resolveBriefingPeriod({
+        localDate: "2026-09-09",
+        weekStartsOn: 1,
+        kind: "weekly",
+        recapStart: "2026-09-01",
+        recapEnd: "2026-09-08",
+        aheadStart: "2026-09-09",
+        aheadEnd: "2026-09-20",
+      })
+    ).toEqual({
+      kind: "weekly",
+      periodKey: "2026-09-07",
+      recapStart: "2026-09-01",
+      recapEnd: "2026-09-08",
+      recapLabel: "Recap window",
+      aheadStart: "2026-09-09",
+      aheadEnd: "2026-09-20",
+    });
   });
 });

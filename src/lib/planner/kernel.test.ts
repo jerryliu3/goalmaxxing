@@ -1771,8 +1771,9 @@ describe("solve intent and draft pins", () => {
       )
     ).toBe(true);
     expect(opening.every((date) => date! <= "2026-08-09")).toBe(true);
-    expect(later?.scheduledDate! >= "2026-08-10").toBe(true);
-    expect(later?.scheduledDate! <= "2026-08-16").toBe(true);
+    expect(later?.scheduledDate).toBeDefined();
+    expect((later?.scheduledDate ?? "") >= "2026-08-10").toBe(true);
+    expect((later?.scheduledDate ?? "") <= "2026-08-16").toBe(true);
   });
 
   it("skips a rest day when placing a new lifetime goal's first session", () => {

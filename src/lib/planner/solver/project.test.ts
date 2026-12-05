@@ -533,7 +533,8 @@ describe("projectWorkUnitsToSolver", () => {
     const second = result.find((unit) => unit.unitKey.endsWith(":2"));
 
     expect(first?.idealDate).toBe("2026-08-03");
-    expect(second?.idealDate! > "2026-08-03").toBe(true);
+    expect(second?.idealDate).toBeDefined();
+    expect((second?.idealDate ?? "") > "2026-08-03").toBe(true);
     expect(second?.candidateDates).toContain(second?.idealDate);
   });
 
@@ -568,8 +569,8 @@ describe("projectWorkUnitsToSolver", () => {
     expect(result.find((unit) => unit.ordinal === 1)?.idealDate).toBe(
       "2026-08-05"
     );
-    expect(
-      result.find((unit) => unit.ordinal === 2)?.idealDate! > "2026-08-05"
-    ).toBe(true);
+    const secondUnit = result.find((unit) => unit.ordinal === 2);
+    expect(secondUnit?.idealDate).toBeDefined();
+    expect((secondUnit?.idealDate ?? "") > "2026-08-05").toBe(true);
   });
 });

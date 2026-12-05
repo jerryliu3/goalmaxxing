@@ -21,7 +21,7 @@ import { CoachButton, GoalPlanList, ProfileButton, usePinToggle } from "@/featur
 import { Pips } from "@/features/ux-mobile/kit/charts";
 import { categoryInk, categoryTile } from "@/features/ux-mobile/kit/color";
 import { useMobileNav } from "@/features/ux-mobile/kit/nav-context";
-import { goalIcon, HoldComplete, ListGroup, ListRow, Section } from "@/features/ux-mobile/kit/primitives";
+import { GoalIcon, HoldComplete, ListGroup, ListRow, Section } from "@/features/ux-mobile/kit/primitives";
 import { Screen } from "@/features/ux-mobile/kit/screen";
 import { dayLabel, formatDate, formatTime } from "@/features/ux-mobile/format";
 import {
@@ -172,7 +172,6 @@ function GoalFaces({ goal, height, onOpen }: { goal: StudyGoal; height: number; 
   const { state } = useStudy();
   const pager = useRef<HTMLDivElement>(null);
   const [face, setFace] = useState(0);
-  const Icon = goalIcon(goal);
   const week = goalWeek(state, goal.id);
   const next = goalNext(state, goal.id);
   const milestone = goal.milestones.find((item) => !item.done);
@@ -185,7 +184,7 @@ function GoalFaces({ goal, height, onOpen }: { goal: StudyGoal; height: number; 
 
   const faces = [
     <div key="cover" className="grid h-full place-items-center">
-      <Icon className="size-20" strokeWidth={1.3} aria-hidden />
+      <GoalIcon goal={goal} className="size-20" strokeWidth={1.3} />
     </div>,
     <div key="week" className="flex h-full flex-col justify-end gap-2 p-5 pb-9">
       <span className="text-[13px] font-semibold uppercase tracking-wide opacity-80">This week</span>

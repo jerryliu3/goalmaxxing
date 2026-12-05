@@ -68,17 +68,54 @@ export async function loadDigestProfile(
   };
 }
 
-export async function loadDigestSnapshot(args: { supabase: DigestClient; userId: string; now?: Date }): Promise<DigestSnapshot> {
+export async function withConsistentContextRevision<T>({
+  supabase,
+  userId,
+  load,
+  conflictMessage = "Your data changed while reading the check-in. Please refresh.",
+}: {
+  supabase: DigestClient;
+  userId: string;
+  load: () => Promise<T>;
+  conflictMessage?: string;
+}): Promise<T & { revision: number }> {
   const revision = async () => {
-    const result = await args.supabase.from("coach_context_versions").select("revision").eq("owner_id",args.userId).maybeSingle();
-    if (result.error) throw new ApiRouteError(503,"digest_context_unavailable","Check-in facts could not be refreshed.",undefined,result.error);
+    const result = await supabase
+      .from("coach_context_versions")
+      .select("revision")
+      .eq("owner_id", userId)
+      .maybeSingle();
+    if (result.error) {
+      throw new ApiRouteError(
+        503,
+        "digest_context_unavailable",
+        "Check-in facts could not be refreshed.",
+        undefined,
+        result.error
+      );
+    }
     return result.data?.revision ?? 0;
   };
-  for(let attempt=0;attempt<2;attempt++) {
-    const before=await revision(); const snapshot=await assembleDigestSnapshot(args);
-    if (before===await revision()) return { ...snapshot, revision: before };
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const before = await revision();
+    const snapshot = await load();
+    if (before === (await revision())) {
+      return { ...snapshot, revision: before };
+    }
   }
-  throw new ApiRouteError(409,"context_refresh_required","Your data changed while reading the check-in. Please refresh.");
+  throw new ApiRouteError(409, "context_refresh_required", conflictMessage);
+}
+
+export async function loadDigestSnapshot(args: {
+  supabase: DigestClient;
+  userId: string;
+  now?: Date;
+}): Promise<DigestSnapshot> {
+  return withConsistentContextRevision({
+    supabase: args.supabase,
+    userId: args.userId,
+    load: () => assembleDigestSnapshot(args),
+  });
 }
 
 async function assembleDigestSnapshot({

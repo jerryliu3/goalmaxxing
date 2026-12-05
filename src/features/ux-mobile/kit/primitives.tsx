@@ -14,7 +14,6 @@ import {
   RotateCcw,
   Route as RouteIcon,
   Target,
-  type LucideIcon,
 } from "lucide-react";
 import type { GoalCategoryKey } from "@cadence/shared/brand";
 import { CompletionToggle } from "@/components/ui/completion-toggle";
@@ -26,19 +25,37 @@ import { isSessionDone, studyReducer, weekProgress, type SessionView } from "@/f
 import type { StudyGoal } from "@/features/ux-mobile/seed";
 import { useStudy } from "@/features/ux-mobile/study-state";
 
-const GOAL_ICONS: Record<string, LucideIcon> = {
-  tempo: RouteIcon,
-  deep: Brain,
-  read: BookOpen,
-  strength: Dumbbell,
-  call: HeartHandshake,
-  reset: RotateCcw,
-  budget: Leaf,
-  launch: NotebookPen,
-};
-
-export function goalIcon(goal: StudyGoal): LucideIcon {
-  return GOAL_ICONS[goal.id] ?? Target;
+export function GoalIcon({
+  goal,
+  size,
+  strokeWidth,
+  className,
+}: {
+  goal: StudyGoal;
+  size?: number;
+  strokeWidth?: number;
+  className?: string;
+}) {
+  switch (goal.id) {
+    case "tempo":
+      return <RouteIcon size={size} strokeWidth={strokeWidth} className={className} aria-hidden />;
+    case "deep":
+      return <Brain size={size} strokeWidth={strokeWidth} className={className} aria-hidden />;
+    case "read":
+      return <BookOpen size={size} strokeWidth={strokeWidth} className={className} aria-hidden />;
+    case "strength":
+      return <Dumbbell size={size} strokeWidth={strokeWidth} className={className} aria-hidden />;
+    case "call":
+      return <HeartHandshake size={size} strokeWidth={strokeWidth} className={className} aria-hidden />;
+    case "reset":
+      return <RotateCcw size={size} strokeWidth={strokeWidth} className={className} aria-hidden />;
+    case "budget":
+      return <Leaf size={size} strokeWidth={strokeWidth} className={className} aria-hidden />;
+    case "launch":
+      return <NotebookPen size={size} strokeWidth={strokeWidth} className={className} aria-hidden />;
+    default:
+      return <Target size={size} strokeWidth={strokeWidth} className={className} aria-hidden />;
+  }
 }
 
 export function Pressable({ className, type = "button", ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
@@ -320,14 +337,13 @@ export function GoalGlyph({
   size?: number;
   className?: string;
 }) {
-  const Icon = goalIcon(goal);
   return (
     <span
       aria-hidden
       className={cn("inline-flex shrink-0 items-center justify-center rounded-[30%]", className)}
       style={{ width: size, height: size, ...categoryTile(goal.category) }}
     >
-      <Icon size={Math.round(size * 0.5)} strokeWidth={2} />
+      <GoalIcon goal={goal} size={Math.round(size * 0.5)} strokeWidth={2} />
     </span>
   );
 }

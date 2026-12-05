@@ -32,7 +32,7 @@ export function RecordCommunity() {
               <MomentCard key={moment.id} moment={moment} />
             ))}
           </div>
-          <p className="px-4 py-6 text-center text-[14px] text-muted-foreground">You're all caught up.</p>
+          <p className="px-4 py-6 text-center text-[14px] text-muted-foreground">You&apos;re all caught up.</p>
         </>
       ) : (
         <div className="mt-4">
