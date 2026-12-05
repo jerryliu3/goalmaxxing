@@ -8,7 +8,7 @@ import { CoachButton, GoalPlanList, ProfileButton, SessionRow } from "@/features
 import { Pips } from "@/features/ux-mobile/kit/charts";
 import { categoryInk, categoryTile } from "@/features/ux-mobile/kit/color";
 import { useMobileNav } from "@/features/ux-mobile/kit/nav-context";
-import { goalIcon, IconButton, ListGroup, ListRow, PrimaryButton, Section } from "@/features/ux-mobile/kit/primitives";
+import { GoalIcon, IconButton, ListGroup, ListRow, PrimaryButton, Section } from "@/features/ux-mobile/kit/primitives";
 import { Screen } from "@/features/ux-mobile/kit/screen";
 import { formatDate, placementLabel } from "@/features/ux-mobile/format";
 import { cadenceLabel, goalById, goalLifetime, goalNext, goalStreakWeeks, goalWeek } from "@/features/ux-mobile/model";
@@ -23,7 +23,6 @@ function GoalCover({ goal, position, onOpen }: { goal: StudyGoal; position?: str
   const [flipped, setFlipped] = useState(false);
   const week = goalWeek(state, goal.id);
   const next = goalNext(state, goal.id);
-  const Icon = goalIcon(goal);
   const facts: [string, string][] = [
     ["Next", next ? placementLabel(next) : week.planned > 0 ? "Done for the week" : "Not this week"],
     ["This week", week.planned > 0 ? `${week.done} of ${week.planned}` : "Nothing planned"],
@@ -50,7 +49,7 @@ function GoalCover({ goal, position, onOpen }: { goal: StudyGoal; position?: str
               <span>{getGoalCategoryLabel(goal.category, goal.category)}</span>
               {position ? <span>{position}</span> : null}
             </div>
-            <Icon className="mt-auto size-24" strokeWidth={1.4} aria-hidden />
+            <GoalIcon goal={goal} className="mt-auto size-24" strokeWidth={1.4} />
             <h3 className="type-title mt-6 text-[46px] leading-[1.02]">{goal.title}</h3>
             <p className="mt-2 text-[17px] opacity-80">{cadenceLabel(goal)}</p>
             {week.planned > 0 ? <Pips done={week.done} total={week.planned} size={10} color="currentColor" className="mt-4" /> : null}

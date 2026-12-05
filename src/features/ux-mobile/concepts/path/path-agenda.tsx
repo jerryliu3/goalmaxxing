@@ -17,7 +17,7 @@ import {
   Chip,
   ChipRow,
   GoalGlyph,
-  goalIcon,
+  GoalIcon,
   HoldComplete,
   ListGroup,
   ProgressBar,
@@ -169,7 +169,6 @@ function PathNode({
   open: boolean;
   onToggle: () => void;
 }) {
-  const Icon = goalIcon(session.goal);
   const missed = session.status === "missed";
   const size = next ? 80 : 64;
   const depth = "inset 0 -5px 0 rgb(0 0 0 / 0.12)";
@@ -200,7 +199,7 @@ function PathNode({
           ...(!missed && (session.done || session.status === "open") ? categoryTile(session.goal.category) : {}),
         }}
       >
-        {session.done ? <Check className="size-7" strokeWidth={3} aria-hidden /> : <Icon className="size-7" aria-hidden />}
+        {session.done ? <Check className="size-7" strokeWidth={3} aria-hidden /> : <GoalIcon goal={session.goal} className="size-7" />}
       </button>
       <span className={cn("mt-1.5 text-[12px] font-medium", missed && "text-muted-foreground")}>
         {missed ? (session.draft === "let-go" ? "Letting go" : "Detour") : session.goal.title}

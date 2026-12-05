@@ -8,7 +8,7 @@ import { ProfileButton, ReviewRow, SessionRow, sessionTiming } from "@/features/
 import { Pips } from "@/features/ux-mobile/kit/charts";
 import { categoryTile } from "@/features/ux-mobile/kit/color";
 import { useMobileNav } from "@/features/ux-mobile/kit/nav-context";
-import { goalIcon, HoldComplete, IconButton, ListGroup, useToggleSession } from "@/features/ux-mobile/kit/primitives";
+import { GoalIcon, HoldComplete, IconButton, ListGroup, useToggleSession } from "@/features/ux-mobile/kit/primitives";
 import { Screen } from "@/features/ux-mobile/kit/screen";
 import { formatDate, shiftDate } from "@/features/ux-mobile/format";
 import {
@@ -30,14 +30,13 @@ const REVIEW_CARD = "review";
 function SessionCard({ session }: { session: SessionView }) {
   const { state } = useStudy();
   const week = goalWeek(state, session.goal.id);
-  const Icon = goalIcon(session.goal);
   return (
     <div className="flex h-full flex-col rounded-[28px] p-6 shadow-[0_14px_40px_rgb(0_0_0/0.14)]" style={categoryTile(session.goal.category)}>
       <div className="flex items-center justify-between text-[13px] font-semibold opacity-75">
         <span>{EFFORT_LABEL[session.goal.effort]}</span>
         <span>+{EFFORT_XP[session.goal.effort]} XP</span>
       </div>
-      <Icon className="mt-auto size-16" strokeWidth={1.6} aria-hidden />
+      <GoalIcon goal={session.goal} className="mt-auto size-16" strokeWidth={1.6} />
       <div className="type-title mt-5 text-[38px] leading-[1.02]">{session.goal.title}</div>
       <div className="mt-2 text-[17px] font-semibold">{sessionTiming(session)}</div>
       <p className="mt-2 line-clamp-2 text-[15px] opacity-80">{session.goal.note}</p>

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { RerouteChips, sessionTiming, UndoStaged } from "@/features/ux-mobile/kit/blocks";
 import { categoryTile } from "@/features/ux-mobile/kit/color";
 import { useMobileNav } from "@/features/ux-mobile/kit/nav-context";
-import { goalIcon, HoldComplete, Section, Tile } from "@/features/ux-mobile/kit/primitives";
+import { GoalIcon, HoldComplete, Section, Tile } from "@/features/ux-mobile/kit/primitives";
 import { dayLabel, formatTime, relativeTime } from "@/features/ux-mobile/format";
 import { EFFORT_LABEL, EFFORT_XP, goalWeek, type SessionView } from "@/features/ux-mobile/model";
 import { STUDY_TODAY } from "@/features/ux-mobile/seed";
@@ -14,8 +14,7 @@ export const PASS_FIELD = "text-[11px] font-semibold uppercase tracking-[0.08em]
 const FIELD_LABEL = `${PASS_FIELD} opacity-70`;
 
 function PassIcon({ session, className }: { session: SessionView; className?: string }) {
-  const Icon = goalIcon(session.goal);
-  return <Icon className={className} aria-hidden />;
+  return <GoalIcon goal={session.goal} className={className} />;
 }
 
 /** The next session as a boarding pass: tap it for details, hold the stub to check in. */

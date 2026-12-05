@@ -8,7 +8,7 @@ import { ProfileButton, ReviewRow, SessionRow, sessionTiming, UndoStaged } from 
 import { Pips } from "@/features/ux-mobile/kit/charts";
 import { useMobileNav } from "@/features/ux-mobile/kit/nav-context";
 import {
-  goalIcon,
+  GoalIcon,
   HoldComplete,
   IconButton,
   ListGroup,
@@ -103,7 +103,6 @@ export function ItineraryAgenda() {
 }
 
 function HappeningNow({ session, onOpen }: { session: SessionView; onOpen: () => void }) {
-  const Icon = goalIcon(session.goal);
   const soon =
     session.date === STUDY_TODAY &&
     session.time !== null &&
@@ -113,7 +112,7 @@ function HappeningNow({ session, onOpen }: { session: SessionView; onOpen: () =>
     <section aria-label={label} className="mx-4 mt-4 overflow-hidden rounded-[26px] bg-card">
       <button type="button" onClick={onOpen} className="mx-press block w-full text-left">
         <span className="relative grid h-[148px] place-items-center" style={categoryTile(session.goal.category)}>
-          <Icon className="size-16" strokeWidth={1.5} aria-hidden />
+          <GoalIcon goal={session.goal} className="size-16" strokeWidth={1.5} />
           <span className="absolute left-3 top-3 rounded-full bg-card px-2.5 py-1 text-[12px] font-semibold text-foreground">
             {label}
           </span>
@@ -135,12 +134,11 @@ function HappeningNow({ session, onOpen }: { session: SessionView; onOpen: () =>
 }
 
 function StopCard({ session, onOpen }: { session: SessionView; onOpen: () => void }) {
-  const Icon = goalIcon(session.goal);
   return (
     <Tile label={`${session.goal.title} · ${sessionTiming(session)}`} onPress={onOpen} className="bg-card">
       <div className="flex gap-3 p-3">
         <span className="grid h-[84px] w-[76px] shrink-0 place-items-center rounded-[16px]" style={categoryTile(session.goal.category)}>
-          <Icon className="size-8" strokeWidth={1.6} aria-hidden />
+          <GoalIcon goal={session.goal} className="size-8" strokeWidth={1.6} />
         </span>
         <span className="min-w-0 flex-1 py-0.5">
           <span className="block text-[13px] font-semibold text-muted-foreground">
@@ -179,13 +177,12 @@ export function ItinerarySessionScreen({ id }: { id: string }) {
     );
   }
   const goal = session.goal;
-  const Icon = goalIcon(goal);
   const week = goalWeek(state, goal.id);
 
   return (
     <Screen title={goal.title} footer={<StopBar session={session} />}>
       <div className="mx-4 mt-1 grid h-[200px] place-items-center rounded-[26px]" style={categoryTile(goal.category)}>
-        <Icon className="size-20" strokeWidth={1.4} aria-hidden />
+        <GoalIcon goal={goal} className="size-20" strokeWidth={1.4} />
       </div>
       <div className="px-4 pt-4">
         <h3 className="type-title text-[28px] leading-tight">{goal.title}</h3>
