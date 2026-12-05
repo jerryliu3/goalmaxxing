@@ -10,13 +10,24 @@ import { externalResourceUrl } from "./oauth";
 import { externalGoalRowSchema, operationSchemas, type GoalDefinition, type OperationName } from "./schemas";
 import { getCategorySelectionFromValue, getCategoryValueForWrite } from "@/lib/goals/category";
 import { getDateInTimezone, timezoneFromPreferences } from "@/lib/dates/timezone";
-import { GET as readPlan, POST as previewPlan } from "@/app/api/planner/context/route";
+import { loadBriefingSnapshot } from "@/lib/digest/briefing";
+import { loadGoalForecast } from "@/lib/goals/forecast";
+import { isFeatureEnabled } from "@/lib/feature-flags";
+import { requireTeamPartner } from "@/lib/social/team";
+import { recoveryPromptText, suggest as suggestRecovery } from "@/lib/planner/recovery/model";
+import { loadRecoveryContext } from "@/lib/planner/recovery/snapshot";
+import { GET as readPlan, POST as previewPlan, PUT as updatePreferences } from "@/app/api/planner/context/route";
 import { POST as publishPlan } from "@/app/api/planner/save/route";
+import { POST as preparePlan } from "@/app/api/planner/prepare/route";
+import { POST as dismissRecovery } from "@/app/api/planner/recovery/route";
 import { POST as setCompletion } from "@/app/api/completions/route";
 import { GET as readProgress } from "@/app/api/progress/context/route";
+import { GET as readInsights } from "@/app/api/insights/stats/route";
 import { GET as readTasks } from "@/app/api/planner/tasks/route";
 import { POST as scheduleTask } from "@/app/api/planner/tasks/[taskId]/schedule/route";
 import { POST as completeTask } from "@/app/api/planner/tasks/[taskId]/completion/route";
+import { GET as readTeam } from "@/app/api/social/team/route";
+import { GET as readSocialFeed } from "@/app/api/social/feed/route";
 
 const goalSelect = Object.keys(externalGoalRowSchema.shape).join(",");
 const responseSchema = z.record(z.string(), z.unknown());
@@ -64,7 +75,7 @@ async function mutate(context: ExternalContext, requestId: string, operation: st
   return { goal: externalGoalRowSchema.parse(data) };
 }
 
-function delegatedRequest(context: ExternalContext, method: "GET" | "POST", input: unknown) {
+function delegatedRequest(context: ExternalContext, method: "GET" | "POST" | "PUT", input: unknown) {
   const url = new URL(`${externalResourceUrl("/api/v1")}/canonical`);
   const headers = new Headers({ authorization: `Bearer ${context.token}` });
   if (method === "GET") {
@@ -99,13 +110,61 @@ export async function executeOperation<N extends OperationName>(context: Externa
     }
     case "list_goals": {
       const args = operationSchemas.list_goals.parse(input);
-      let query = context.supabase.from("goals").select(goalSelect).eq("owner_id", context.userId).eq("is_deleted", false).order("id").limit(args.limit + 1);
+      const targetUserId = args.subjectUserId ?? context.userId;
+      if (targetUserId !== context.userId) {
+        if (!isFeatureEnabled("socialEnabled")) {
+          throw new ApiRouteError(403, "not_team_partner", "Partner goals are available only for your active team partner.");
+        }
+        await requireTeamPartner({ supabase: context.supabase, subjectUserId: targetUserId });
+      }
+      let query = context.supabase.from("goals").select(goalSelect).eq("owner_id", targetUserId).eq("is_deleted", false).order("id").limit(args.limit + 1);
       if (!args.includeArchived) query = query.is("archived_at", null);
+      if (args.endDateBefore) query = query.not("end_date", "is", null).lte("end_date", args.endDateBefore);
+      if (args.endDateAfter) query = query.not("end_date", "is", null).gte("end_date", args.endDateAfter);
+      if (args.frequencyType) query = query.eq("frequency_type", args.frequencyType);
+      if (args.category) query = query.ilike("category", args.category);
+      if (args.teamOnly) query = query.not("team_id", "is", null);
       if (args.after) query = query.gt("id", args.after);
       const { data, error } = await query;
       if (error) throw databaseError(error);
       const goals = z.array(externalGoalRowSchema).parse(data ?? []);
       return { goals: goals.slice(0, args.limit), nextCursor: goals.length > args.limit ? goals[args.limit - 1].id : null };
+    }
+    case "get_briefing": {
+      const args = operationSchemas.get_briefing.parse(input);
+      return {
+        ...(await loadBriefingSnapshot({
+          supabase: context.supabase,
+          userId: context.userId,
+          kind: args.kind,
+          asOfDate: args.asOfDate,
+          recapStart: args.recapStart,
+          recapEnd: args.recapEnd,
+          aheadStart: args.aheadStart,
+          aheadEnd: args.aheadEnd,
+        })),
+      };
+    }
+    case "get_goal_forecast": {
+      const args = operationSchemas.get_goal_forecast.parse(input);
+      return {
+        ...(await loadGoalForecast({
+          supabase: context.supabase,
+          viewerUserId: context.userId,
+          subjectUserId: args.subjectUserId,
+          asOfDate: args.asOfDate,
+          horizonsDays: args.horizonsDays,
+          filter: {
+            endingWithinDays: args.endingWithinDays,
+            endDateBefore: args.endDateBefore,
+            endDateAfter: args.endDateAfter,
+            category: args.category,
+            lifecycle: args.lifecycle,
+            includeArchived: args.includeArchived,
+            includeUnscheduledOnly: args.includeUnscheduledOnly,
+          },
+        })),
+      };
     }
     case "get_goal": return { goal: await ownedGoal(context, operationSchemas.get_goal.parse(input).goalId) };
     case "create_goal": {
@@ -146,6 +205,18 @@ export async function executeOperation<N extends OperationName>(context: Externa
       return { ...result, publishRequest };
     }
     case "publish_plan": return canonicalResult(await publishPlan(delegatedRequest(context, "POST", parsed.data)));
+    case "prepare_plan": return canonicalResult(await preparePlan(delegatedRequest(context, "POST", parsed.data)));
+    case "get_recovery_plan": {
+      const args = operationSchemas.get_recovery_plan.parse(input);
+      const { recovery } = await loadRecoveryContext({ supabase: context.supabase, userId: context.userId });
+      const plan = suggestRecovery(recovery, args.rebalance);
+      return { snapshot: recovery, plan, promptText: recoveryPromptText(plan.rows.length) };
+    }
+    case "dismiss_recovery": return canonicalResult(await dismissRecovery(delegatedRequest(context, "POST", parsed.data)));
+    case "update_preferences": return canonicalResult(await updatePreferences(delegatedRequest(context, "PUT", parsed.data)));
+    case "get_insights": return canonicalResult(await readInsights(delegatedRequest(context, "GET", parsed.data)));
+    case "get_team": return canonicalResult(await readTeam(delegatedRequest(context, "GET", {})));
+    case "get_social_feed": return canonicalResult(await readSocialFeed(delegatedRequest(context, "GET", parsed.data)));
     case "set_completion": {
       const args = operationSchemas.set_completion.parse(input);
       await ownedGoal(context, args.goalId);

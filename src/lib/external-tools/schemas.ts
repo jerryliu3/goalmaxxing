@@ -7,7 +7,11 @@ import { plannerLocalTimeSchema } from "@/lib/planner/schedule-time";
 import { targetedExactDateRequestSchema } from "@/lib/planner/exact-date-dispatch";
 import { calendarTasksQuerySchema, plannerTaskCompletionRequestSchema, plannerTaskScheduleRequestSchema } from "@/lib/tasks/calendar-tasks";
 import { validateGoalDefinition } from "@/lib/goals/definition-validation";
-import { MAX_GOAL_TARGET_COUNT } from "@/lib/planner/contracts/bounds";
+import { MAX_FORECAST_HORIZON_DAYS, MAX_FORECAST_HORIZONS } from "@/lib/goals/forecast";
+import { MAX_GOAL_TARGET_COUNT, MAX_HORIZON_MONTHS, MAX_PLANNER_WINDOW_DAYS } from "@/lib/planner/contracts/bounds";
+import { countDateWindowDays } from "@/lib/planner/dates";
+import { isValidIanaTimezone } from "@/lib/dates/timezone";
+import { recoveryDismissRequestSchema } from "@/lib/planner/recovery/contract";
 
 export const externalGoalRowSchema = plannerGoalSchema.extend({
   category_key: z.string(), reward_text: z.string().nullable(),
@@ -42,23 +46,90 @@ export const goalDefinitionSchema = z.object({
 const requestId = z.uuid().describe("Stable UUID for this logical mutation. Reuse unchanged when retrying; use a new UUID for a different edit.");
 const goalId = z.uuid();
 const expectedUpdatedAt = z.iso.datetime({ offset: true }).describe("Exact updated_at from get_goal; prevents overwriting a newer edit.");
+const scopeMonthSchema = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).describe("Calendar month in YYYY-MM format.");
+const ianaTimezoneSchema = z.string().trim().min(1).max(100).refine(isValidIanaTimezone, "Invalid IANA timezone.");
+
 export const operationSchemas = {
   get_account: z.object({}).strict(),
-  list_goals: z.object({ limit: z.number().int().min(1).max(100).default(50), after: z.uuid().optional(), includeArchived: z.boolean().default(false) }).strict(),
+  list_goals: z.object({
+    limit: z.number().int().min(1).max(100).default(50),
+    after: z.uuid().optional(),
+    includeArchived: z.boolean().default(false),
+    endDateBefore: z.iso.date().optional(),
+    endDateAfter: z.iso.date().optional(),
+    frequencyType: z.enum(["recurring", "fixed_milestones"]).optional(),
+    category: z.string().trim().min(1).max(100).optional(),
+    teamOnly: z.boolean().default(false),
+    subjectUserId: z.uuid().optional().describe("Optional active Duo partner user ID to list partner-visible goals."),
+  }).strict(),
   get_goal: z.object({ goalId }).strict(),
   create_goal: z.object({ requestId, goal: goalDefinitionSchema }).strict(),
   update_goal: z.object({ requestId, goalId, expectedUpdatedAt, goal: goalDefinitionSchema }).strict(),
   set_goal_archived: z.object({ requestId, goalId, expectedUpdatedAt, archived: z.boolean() }).strict(),
   set_goal_link: z.object({ requestId, goalId, expectedUpdatedAt, targetGoalId: z.uuid().nullable() }).strict(),
-  get_progress: z.object({ viewDate: z.iso.date().optional(), factsFrom: z.iso.date().optional(), factsTo: z.iso.date().optional() }).strict().refine(v => Boolean(v.factsFrom) === Boolean(v.factsTo), "Supply both fact-window dates.").refine(v => !(v.viewDate && v.factsFrom), "Choose a view date or a fact window."),
+  get_progress: z.object({
+    viewDate: z.iso.date().optional(),
+    factsFrom: z.iso.date().optional(),
+    factsTo: z.iso.date().optional(),
+    subjectUserId: z.uuid().optional().describe("Optional active Duo partner user ID for partner progress."),
+  }).strict().refine(v => Boolean(v.factsFrom) === Boolean(v.factsTo), "Supply both fact-window dates.").refine(v => !(v.viewDate && v.factsFrom), "Choose a view date or a fact window."),
+  get_goal_forecast: z.object({
+    horizonsDays: z.array(z.number().int().min(1).max(MAX_FORECAST_HORIZON_DAYS)).min(1).max(MAX_FORECAST_HORIZONS).optional()
+      .describe("Horizon buckets in days from asOfDate. Defaults to [1, 7, 30, 90]."),
+    asOfDate: z.iso.date().optional(),
+    endingWithinDays: z.number().int().min(1).max(MAX_FORECAST_HORIZON_DAYS).optional(),
+    endDateBefore: z.iso.date().optional(),
+    endDateAfter: z.iso.date().optional(),
+    category: z.string().trim().min(1).max(100).optional(),
+    lifecycle: z.enum(["upcoming", "active", "ended", "archived"]).optional(),
+    includeArchived: z.boolean().default(false),
+    includeUnscheduledOnly: z.boolean().default(false),
+    subjectUserId: z.uuid().optional().describe("Optional active Duo partner user ID for deadline-based partner forecast (without private planner schedules)."),
+  }).strict(),
+  get_briefing: z.object({
+    kind: z.enum(["daily", "weekly", "monthly"]).optional().describe("Cadence window to read. Omit to auto-resolve widest cadence for the date."),
+    asOfDate: z.iso.date().optional(),
+    recapStart: z.iso.date().optional(),
+    recapEnd: z.iso.date().optional(),
+    aheadStart: z.iso.date().optional(),
+    aheadEnd: z.iso.date().optional(),
+  }).strict()
+    .refine(v => Boolean(v.recapStart) === Boolean(v.recapEnd), "Supply both recapStart and recapEnd.")
+    .refine(v => Boolean(v.aheadStart) === Boolean(v.aheadEnd), "Supply both aheadStart and aheadEnd.")
+    .refine(v => !v.recapStart || !v.recapEnd || (v.recapStart <= v.recapEnd && countDateWindowDays({ start: v.recapStart, end: v.recapEnd }) <= MAX_PLANNER_WINDOW_DAYS), "Recap window must be ordered and within 366 days.")
+    .refine(v => !v.aheadStart || !v.aheadEnd || (v.aheadStart <= v.aheadEnd && countDateWindowDays({ start: v.aheadStart, end: v.aheadEnd }) <= MAX_PLANNER_WINDOW_DAYS), "Ahead window must be ordered and within 366 days."),
   get_plan: contextQuerySchema.strict(),
   preview_plan: previewRequestSchema.safeExtend({ policy: plannerPolicySchema.optional() }).strict(),
   publish_plan: publishSchema.safeExtend({ policy: plannerPolicySchema.optional() }).strict(),
+  prepare_plan: z.object({
+    scopeMonth: scopeMonthSchema,
+    visibleStart: z.iso.date(),
+    visibleEnd: z.iso.date(),
+    rebalanceExistingAssignments: z.boolean().default(false),
+  }).strict().refine(v => v.visibleEnd >= v.visibleStart && countDateWindowDays({ start: v.visibleStart, end: v.visibleEnd }) <= MAX_PLANNER_WINDOW_DAYS, `Visible window must be ordered and within ${MAX_PLANNER_WINDOW_DAYS} days (horizon up to ${MAX_HORIZON_MONTHS} months).`),
+  get_recovery_plan: z.object({
+    rebalance: z.boolean().default(false).describe("When true, proposes spreading recoverable misses evenly with future unlocked sessions; default false moves only missed sessions."),
+  }).strict(),
+  dismiss_recovery: recoveryDismissRequestSchema,
+  update_preferences: z.object({
+    timezone: ianaTimezoneSchema,
+    defaultPolicy: plannerPolicySchema.optional(),
+  }).strict(),
   set_completion: targetedExactDateRequestSchema,
   list_tasks: calendarTasksQuerySchema.strict(),
   create_task: z.object({ requestId, title: z.string().trim().min(1).max(200), scheduledDate: z.iso.date(), scheduledTime: plannerLocalTimeSchema.nullable().default(null) }).strict(),
   set_task_schedule: plannerTaskScheduleRequestSchema.extend({ taskId: z.uuid() }).strict(),
   set_task_completion: plannerTaskCompletionRequestSchema.extend({ taskId: z.uuid() }).strict(),
+  get_insights: z.object({
+    subjectUserId: z.uuid().optional().describe("Optional active Duo partner user ID for partner completion stats."),
+  }).strict(),
+  get_team: z.object({}).strict(),
+  get_social_feed: z.object({
+    scope: z.enum(["team", "cohort", "global"]).default("team"),
+    scopeId: z.uuid().optional(),
+    cursor: z.string().trim().min(1).max(500).optional(),
+    limit: z.number().int().min(1).max(50).default(30),
+  }).strict(),
 } as const;
 export type OperationName = keyof typeof operationSchemas;
 export type GoalDefinition = z.infer<typeof goalDefinitionSchema>;

@@ -1,12 +1,40 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-const mocks = vi.hoisted(() => ({ preview: vi.fn(), publish: vi.fn(), completion: vi.fn() }));
-vi.mock("@/app/api/planner/context/route", () => ({ GET: vi.fn(), POST: mocks.preview }));
+const mocks = vi.hoisted(() => ({
+  preview: vi.fn(),
+  publish: vi.fn(),
+  completion: vi.fn(),
+  updatePreferences: vi.fn(),
+  prepare: vi.fn(),
+  dismissRecovery: vi.fn(),
+  insights: vi.fn(),
+  team: vi.fn(),
+  feed: vi.fn(),
+  briefing: vi.fn(),
+  forecast: vi.fn(),
+  recoveryContext: vi.fn(),
+  requirePartner: vi.fn(),
+  socialEnabled: vi.fn(() => true),
+}));
+vi.mock("@/app/api/planner/context/route", () => ({ GET: vi.fn(), POST: mocks.preview, PUT: mocks.updatePreferences }));
 vi.mock("@/app/api/planner/save/route", () => ({ POST: mocks.publish }));
+vi.mock("@/app/api/planner/prepare/route", () => ({ POST: mocks.prepare }));
+vi.mock("@/app/api/planner/recovery/route", () => ({ POST: mocks.dismissRecovery }));
 vi.mock("@/app/api/completions/route", () => ({ POST: mocks.completion }));
 vi.mock("@/app/api/progress/context/route", () => ({ GET: vi.fn() }));
+vi.mock("@/app/api/insights/stats/route", () => ({ GET: mocks.insights }));
 vi.mock("@/app/api/planner/tasks/route", () => ({ GET: vi.fn() }));
 vi.mock("@/app/api/planner/tasks/[taskId]/schedule/route", () => ({ POST: vi.fn() }));
 vi.mock("@/app/api/planner/tasks/[taskId]/completion/route", () => ({ POST: vi.fn() }));
+vi.mock("@/app/api/social/team/route", () => ({ GET: mocks.team }));
+vi.mock("@/app/api/social/feed/route", () => ({ GET: mocks.feed }));
+vi.mock("@/lib/digest/briefing", () => ({ loadBriefingSnapshot: mocks.briefing }));
+vi.mock("@/lib/goals/forecast", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/goals/forecast")>();
+  return { ...actual, loadGoalForecast: mocks.forecast };
+});
+vi.mock("@/lib/planner/recovery/snapshot", () => ({ loadRecoveryContext: mocks.recoveryContext }));
+vi.mock("@/lib/feature-flags", () => ({ isFeatureEnabled: mocks.socialEnabled, areExternalToolsEnabled: () => true }));
+vi.mock("@/lib/social/team", () => ({ requireTeamPartner: mocks.requirePartner }));
 vi.mock("@/lib/env", () => ({ getPublicEnv: () => ({ NEXT_PUBLIC_APP_URL: "https://goalmaxxing.app" }) }));
 import { executeOperation } from "./operations";
 import type { ExternalContext } from "./auth";
@@ -60,5 +88,41 @@ describe("shared deterministic account operations", () => {
     await expect(executeOperation(context, "create_goal", { requestId, goal })).rejects.toMatchObject({ status: 404 });
     await expect(executeOperation(context, "update_goal", { requestId, goalId: requestId, expectedUpdatedAt: "2026-10-11T00:00:00Z", goal })).rejects.toMatchObject({ status: 404 });
     for (const [, args] of rpc.mock.calls) expect(args.p_payload.title).toBe("a".repeat(80));
+  });
+  it("dispatches briefing, forecast, recovery, prepare, insights, and social partner reads", async () => {
+    const partnerId = "33333333-3333-4333-8333-333333333333";
+    mocks.briefing.mockResolvedValue({ kind: "weekly", localDate: "2026-10-04" });
+    mocks.forecast.mockResolvedValue({ horizonsDays: [1, 7, 30, 90], goals: [] });
+    mocks.recoveryContext.mockResolvedValue({
+      recovery: { today: "2026-10-04", horizonEnd: "2026-11-14", blackoutRanges: [], goals: [], sessions: [] },
+    });
+    mocks.team.mockResolvedValue(Response.json({ items: [] }));
+    mocks.insights.mockResolvedValue(Response.json({ overall: {}, team: null }));
+    mocks.feed.mockResolvedValue(Response.json({ items: [], nextCursor: null }));
+    mocks.prepare.mockResolvedValue(Response.json({ prepared: true }));
+    mocks.dismissRecovery.mockResolvedValue(Response.json({ snapshot: { sessions: [] } }));
+    mocks.updatePreferences.mockResolvedValue(Response.json({ preferences: { timezone: "UTC" } }));
+
+    const context = { userId: owner, token: "user-token" } as ExternalContext;
+    expect(await executeOperation(context, "get_briefing", { kind: "weekly" })).toMatchObject({ kind: "weekly" });
+    expect(await executeOperation(context, "get_goal_forecast", { horizonsDays: [1, 7, 30, 90] })).toMatchObject({ horizonsDays: [1, 7, 30, 90] });
+    expect(await executeOperation(context, "get_recovery_plan", { rebalance: true })).toMatchObject({ promptText: "Nothing slipped" });
+    await executeOperation(context, "prepare_plan", { scopeMonth: "2026-10", visibleStart: "2026-10-01", visibleEnd: "2026-10-31" });
+    await executeOperation(context, "dismiss_recovery", { dismissals: [{ goalId: requestId, date: "2026-10-03" }] });
+    await executeOperation(context, "update_preferences", { timezone: "UTC" });
+    await executeOperation(context, "get_team", {});
+    await executeOperation(context, "get_insights", { subjectUserId: partnerId });
+    await executeOperation(context, "get_social_feed", { scope: "team", limit: 10 });
+
+    const insightsReq = mocks.insights.mock.calls[0][0] as Request;
+    expect(new URL(insightsReq.url).searchParams.get("subjectUserId")).toBe(partnerId);
+    const feedReq = mocks.feed.mock.calls[0][0] as Request;
+    expect(new URL(feedReq.url).searchParams.get("scope")).toBe("team");
+  });
+  it("enforces active team partner checks when listing another user's goals", async () => {
+    const partnerId = "33333333-3333-4333-8333-333333333333";
+    mocks.socialEnabled.mockReturnValueOnce(false);
+    const context = { userId: owner, token: "user-token" } as ExternalContext;
+    await expect(executeOperation(context, "list_goals", { subjectUserId: partnerId })).rejects.toMatchObject({ status: 403, code: "not_team_partner" });
   });
 });
