@@ -9,11 +9,12 @@ import { externalResourceUrl } from "./oauth";
 import { operationSchemas, type OperationName } from "./schemas";
 import { operationMetadata } from "./catalog";
 import { executeOperation } from "./operations";
+import { registerAccountPrompts } from "./prompts";
 
 export function createAccountMcpServer(context: ExternalContext) {
   // A fresh server for each HTTP request prevents account context crossing users.
   const server = new McpServer({ name: "goalmaxxing", version: "1.0.0" }, {
-    instructions: "Goalmaxxing is the account and planning system. Use your host model for reasoning, parsing and coaching: no exposed tool calls Goalmaxxing AI. Get account timezone/today first. Read before editing, paginate complete lists, preserve unchanged goal definition fields, and ask the user to approve consequential changes. Preview a stable plan and show its changes before publishing its exact returned publishRequest. Never invent revision or confirmation hashes; refresh and seek renewed approval after stale-state errors. Keep requestId unchanged for a retry and use a fresh UUID for a different logical mutation.",
+    instructions: "Goalmaxxing is the account, briefing, forecast, and planning system. Use your host model for reasoning, parsing, and coaching: no exposed tool calls Goalmaxxing AI. Call get_account first for timezone/today. Use get_briefing for daily/weekly/monthly recap+ahead facts, get_goal_forecast for configurable [1,7,30,90]-day horizon projections, get_recovery_plan for slipped sessions, and get_team + subjectUserId for read-only Duo partner checks. Read before editing, paginate complete lists, preserve unchanged goal fields, and ask for approval before consequential writes. Preview a stable plan and show its diff before publishing its exact returned publishRequest.",
   });
   for (const name of Object.keys(operationSchemas) as OperationName[]) {
     const metadata = operationMetadata[name];
@@ -43,6 +44,7 @@ export function createAccountMcpServer(context: ExternalContext) {
       }
     });
   }
+  registerAccountPrompts(server);
   return server;
 }
 

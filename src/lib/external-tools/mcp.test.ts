@@ -7,6 +7,7 @@ vi.mock("./operations", () => ({ executeOperation: mocks.execute }));
 vi.mock("./auth", () => ({ requireExternalContext: mocks.auth, externalAuthErrorResponse: (error: { status: number; code: string }, correlationId: string) => Response.json({ code: error.code, correlationId }, { status: error.status, headers: { "WWW-Authenticate": 'Bearer resource_metadata="https://goalmaxxing.app/.well-known/oauth-protected-resource/api/mcp"' } }) }));
 vi.mock("@/lib/env", () => ({ getPublicEnv: () => ({ NEXT_PUBLIC_APP_URL: "https://goalmaxxing.app" }) }));
 import { createAccountMcpServer, handleAccountMcp } from "./mcp";
+import { ACCOUNT_PROMPT_NAMES } from "./prompts";
 import { ApiRouteError } from "@/lib/api/route";
 const contexts: ExternalContext[] = [];
 const clients: Client[] = [];
@@ -64,5 +65,17 @@ describe("Goalmaxxing MCP protocol", () => {
     const response = await handleAccountMcp(new Request("https://goalmaxxing.app/api/mcp", { method: "POST", body: "{}" }));
     expect(response.status).toBe(401); expect(response.headers.get("www-authenticate")).toContain("resource_metadata");
     expect(mocks.execute).not.toHaveBeenCalled();
+  });
+  it("registers assistant workflow prompts for personal-token orchestration", async () => {
+    const client = await connect("owner");
+    const { prompts } = await client.listPrompts();
+    expect(prompts.map(prompt => prompt.name)).toEqual(ACCOUNT_PROMPT_NAMES);
+    const forecastPrompt = await client.getPrompt({
+      name: "goal_horizon_forecast",
+      arguments: { horizonsDays: "1,7,14,30", category: "Health" },
+    });
+    const text = (forecastPrompt.messages[0]?.content as { type: string; text: string }).text;
+    expect(text).toContain("[1,7,14,30]");
+    expect(text).toContain('category="Health"');
   });
 });
