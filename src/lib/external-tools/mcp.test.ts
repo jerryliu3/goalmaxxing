@@ -27,7 +27,7 @@ describe("Goalmaxxing MCP protocol", () => {
   it("advertises the shared tools with read/write and OAuth metadata", async () => {
     const client = await connect("owner");
     const { tools } = await client.listTools();
-    expect(tools).toHaveLength(16);
+    expect(tools).toHaveLength(25);
     expect(tools.find(tool => tool.name === "preview_plan")?.annotations?.readOnlyHint).toBe(true);
     expect(tools.find(tool => tool.name === "publish_plan")?.annotations?.destructiveHint).toBe(true);
     expect(tools.find(tool => tool.name === "get_account")?._meta?.securitySchemes).toEqual([{ type: "oauth2", scopes: ["openid"] }]);

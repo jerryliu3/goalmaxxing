@@ -16,11 +16,22 @@ export function matchHttpRoute(method: string, path: string) {
   return null;
 }
 
+const BOOLEAN_QUERY_KEYS = new Set(["includeArchived", "includeUnscheduledOnly", "teamOnly", "rebalance"]);
+const INTEGER_QUERY_KEYS = new Set(["limit", "endingWithinDays"]);
+
 export function parseExternalQuery(params: URLSearchParams): Record<string, unknown> {
   const input: Record<string, unknown> = {};
   for (const [key, value] of params) {
     if (key in input) throw new ApiRouteError(400, "validation_failed", `Query parameter ${key} must appear once.`);
-    input[key] = key === "limit" ? Number(value) : key === "includeArchived" && ["true", "false"].includes(value) ? value === "true" : value;
+    if (INTEGER_QUERY_KEYS.has(key)) {
+      input[key] = Number(value);
+    } else if (BOOLEAN_QUERY_KEYS.has(key) && ["true", "false"].includes(value)) {
+      input[key] = value === "true";
+    } else if (key === "horizonsDays") {
+      input[key] = value.split(",").filter(Boolean).map(Number);
+    } else {
+      input[key] = value;
+    }
   }
   return input;
 }

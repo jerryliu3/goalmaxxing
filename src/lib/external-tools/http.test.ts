@@ -35,4 +35,15 @@ describe("external HTTP contract", () => {
     const response = await handleExternalHttp(new Request("https://app.example/api/v1/goals/x", { method: "DELETE" }), "/goals/x");
     expect(response.status).toBe(405); expect(response.headers.get("allow")).toBe("GET, PUT"); expect(mocks.execute).not.toHaveBeenCalled();
   });
+  it("coerces forecast array and boolean query parameters cleanly", async () => {
+    await handleExternalHttp(
+      new Request("https://app.example/api/v1/goals/forecast?horizonsDays=1,7,30,90&endingWithinDays=14&includeUnscheduledOnly=true"),
+      "/goals/forecast"
+    );
+    expect(mocks.execute).toHaveBeenCalledWith(
+      { userId: "owner" },
+      "get_goal_forecast",
+      { horizonsDays: [1, 7, 30, 90], endingWithinDays: 14, includeUnscheduledOnly: true }
+    );
+  });
 });
