@@ -122,24 +122,48 @@ at 256 KiB and canonical routes keep their existing tighter limits. A process-lo
 | HTTP | Path under `/api/v1` | MCP tool |
 | --- | --- | --- |
 | GET | `/account` | `get_account` |
+| PUT | `/planner/preferences` | `update_preferences` |
+| GET | `/briefing` | `get_briefing` |
+| GET | `/goals/forecast` | `get_goal_forecast` |
 | GET | `/goals` | `list_goals` |
-| GET | `/goals/{goalId}` | `get_goal` |
 | POST | `/goals` | `create_goal` |
+| GET | `/goals/{goalId}` | `get_goal` |
 | PUT | `/goals/{goalId}` | `update_goal` |
 | PUT | `/goals/{goalId}/archive` | `set_goal_archived` |
 | PUT | `/goals/{goalId}/link` | `set_goal_link` |
 | GET | `/progress` | `get_progress` |
+| GET | `/insights` | `get_insights` |
 | GET | `/planner` | `get_plan` |
 | POST | `/planner/preview` | `preview_plan` |
 | POST | `/planner/publish` | `publish_plan` |
+| POST | `/planner/prepare` | `prepare_plan` |
+| GET | `/planner/recovery` | `get_recovery_plan` |
+| POST | `/planner/recovery/dismiss` | `dismiss_recovery` |
 | PUT | `/completions` | `set_completion` |
 | GET | `/tasks` | `list_tasks` |
 | POST | `/tasks` | `create_task` |
 | PUT | `/tasks/{taskId}/schedule` | `set_task_schedule` |
 | PUT | `/tasks/{taskId}/completion` | `set_task_completion` |
+| GET | `/social/team` | `get_team` |
+| GET | `/social/feed` | `get_social_feed` |
 
 MCP input fields match HTTP input, with `goalId`/`taskId` added for URL parameters.
 Use OpenAPI or tools/list for the exact schemas, defaults, descriptions and bounds.
+
+### Briefings, forecasts, recovery & partner reads
+
+- `GET /briefing` (`get_briefing`): reads deterministic `daily`, `weekly`, or `monthly`
+  recap, ahead, recoverable misses, unscheduled goals, and tasks without writing
+  in-app check-in offers or calling Goalmaxxing AI.
+- `GET /goals/forecast` (`get_goal_forecast`): returns configurable horizon buckets
+  (default `horizonsDays=1,7,30,90`) with remaining workload, pace, estimated
+  minutes, and `riskStatus`.
+- `GET /planner/recovery` (`get_recovery_plan`): returns recoverable misses plus
+  deterministic `squeeze` or `rebalance` reschedule options; pass `POST /planner/recovery/dismiss`
+  (`dismiss_recovery`) to let go of selected misses.
+- Duo partner reads (`get_team`, `get_social_feed`, and `subjectUserId` on `list_goals`,
+  `get_goal_forecast`, `get_progress`, and `get_insights`) require an active team
+  partnership and never expose partner planner schedules.
 
 ### Read account and goals
 
