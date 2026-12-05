@@ -221,17 +221,19 @@ export async function loadRecoveryContext({
   supabase,
   userId,
   now = new Date(),
+  asOfDate,
 }: {
   supabase: RecoveryClient;
   userId: string;
   now?: Date;
+  asOfDate?: string;
 }): Promise<RecoveryContext> {
   const [{ snapshot, persistedItems }, dismissals] = await Promise.all([
     loadPlannerPreparationSnapshot({ supabase, ownerId: userId }),
     loadDismissals(supabase, userId),
   ]);
   const policy = snapshot.preferences?.default_policy;
-  const today = getDateInTimezone(now, snapshot.preferences?.timezone ?? "UTC");
+  const today = asOfDate ?? getDateInTimezone(now, snapshot.preferences?.timezone ?? "UTC");
   const sessions = annotatePlannerSessions({
     goals: snapshot.goals,
     completions: snapshot.completions,
