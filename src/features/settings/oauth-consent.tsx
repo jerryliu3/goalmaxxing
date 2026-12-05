@@ -48,7 +48,7 @@ export function OAuthConsent({ authorizationId }: { authorizationId: string }) {
   return <div className="space-y-5">
     {details ? <>
       <p><strong>{details.client.name || "This app"}</strong> wants to connect to your Goalmaxxing account.</p>
-      <p className="text-sm text-muted-foreground">Connecting grants access to read and modify your account data, including goals, progress, completions, and plans. Only connect apps you trust.</p>
+      <p className="text-sm text-muted-foreground">Connecting grants access to read and modify your account data (goals, briefings, forecasts, progress, completions, tasks, and plans) and read active Duo partner or social team data visible to your account. Only connect apps you trust.</p>
       <p className="text-sm">The assistant uses its own AI to help you. These account tools do not call Goalmaxxing’s AI.</p>
       <p className="text-xs text-muted-foreground">Requested sign-in permissions: {details.scope || "Account access"}. You can disconnect the app in Settings → Integrations.</p>
       <div className="flex gap-3"><Button disabled={busy} onClick={() => void decide(true)}>{busy ? "Connecting…" : "Allow access"}</Button><Button variant="outline" disabled={busy} onClick={() => void decide(false)}>Deny</Button></div>
