@@ -28,11 +28,13 @@ describe("Goalmaxxing MCP protocol", () => {
   it("advertises the shared tools with read/write and OAuth metadata", async () => {
     const client = await connect("owner");
     const { tools } = await client.listTools();
-    expect(tools).toHaveLength(25);
+    expect(tools).toHaveLength(32);
     expect(tools.find(tool => tool.name === "preview_plan")?.annotations?.readOnlyHint).toBe(true);
     expect(tools.find(tool => tool.name === "publish_plan")?.annotations?.destructiveHint).toBe(true);
     expect(tools.find(tool => tool.name === "get_account")?._meta?.securitySchemes).toEqual([{ type: "oauth2", scopes: ["openid"] }]);
-    expect(tools.some(tool => /coach|generate|parse/.test(tool.name))).toBe(false);
+    expect(tools.some(tool => /generate|parse/.test(tool.name))).toBe(false);
+    expect(tools.some(tool => tool.name === "get_coach_context")).toBe(true);
+    expect(tools.some(tool => tool.name === "create_coach_memory")).toBe(true);
   });
   it("executes real MCP calls against the bound account context", async () => {
     const first = await connect("first-owner"); const second = await connect("second-owner");
@@ -70,6 +72,7 @@ describe("Goalmaxxing MCP protocol", () => {
     const client = await connect("owner");
     const { prompts } = await client.listPrompts();
     expect(prompts.map(prompt => prompt.name)).toEqual(ACCOUNT_PROMPT_NAMES);
+    expect(ACCOUNT_PROMPT_NAMES).toContain("coach_memory_sync");
     const forecastPrompt = await client.getPrompt({
       name: "goal_horizon_forecast",
       arguments: { horizonsDays: "1,7,14,30", category: "Health" },

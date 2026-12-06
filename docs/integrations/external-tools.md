@@ -146,6 +146,13 @@ at 256 KiB and canonical routes keep their existing tighter limits. A process-lo
 | PUT | `/tasks/{taskId}/completion` | `set_task_completion` |
 | GET | `/social/team` | `get_team` |
 | GET | `/social/feed` | `get_social_feed` |
+| GET | `/coach/context` | `get_coach_context` |
+| GET | `/coach/topics` | `list_coach_topics` |
+| GET | `/coach/memories` | `list_coach_memories` |
+| POST | `/coach/memories` | `create_coach_memory` |
+| PATCH | `/coach/memories/{memoryId}` | `update_coach_memory` |
+| DELETE | `/coach/memories/{memoryId}` | `delete_coach_memory` |
+| GET | `/coach/actions` | `list_coach_actions` |
 
 MCP input fields match HTTP input, with `goalId`/`taskId` added for URL parameters.
 Use OpenAPI or tools/list for the exact schemas, defaults, descriptions and bounds.

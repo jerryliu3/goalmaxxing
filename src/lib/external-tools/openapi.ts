@@ -51,7 +51,7 @@ export function buildExternalOpenApi() {
         ),
       },
     };
-    if (route.method === "GET") {
+    if (route.method === "GET" || route.method === "DELETE") {
       for (const [name, property] of Object.entries(schema.properties ?? {})) {
         const isArray = typeof property === "object" && property !== null && (property as { type?: unknown }).type === "array";
         parameters.push({

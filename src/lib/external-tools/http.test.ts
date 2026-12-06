@@ -46,4 +46,13 @@ describe("external HTTP contract", () => {
       { horizonsDays: [1, 7, 30, 90], endingWithinDays: 14, includeUnscheduledOnly: true }
     );
   });
+  it("supports query-string version on DELETE coach memory requests", async () => {
+    mocks.execute.mockResolvedValue({ deleted: true, memoryId: "mem-1" });
+    const response = await handleExternalHttp(
+      new Request("https://app.example/api/v1/coach/memories/mem-1?version=2", { method: "DELETE" }),
+      "/coach/memories/mem-1"
+    );
+    expect(response.status).toBe(200);
+    expect(mocks.execute).toHaveBeenCalledWith({ userId: "owner" }, "delete_coach_memory", { memoryId: "mem-1", version: 2 });
+  });
 });

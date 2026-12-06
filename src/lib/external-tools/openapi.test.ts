@@ -33,5 +33,8 @@ describe("buildExternalOpenApi", () => {
     const forecastOp = (spec.paths["/goals/forecast"] as Record<string, { parameters?: Array<{ name: string; style?: string; explode?: boolean }> }>).get;
     const horizonsParam = forecastOp.parameters?.find((param) => param.name === "horizonsDays");
     expect(horizonsParam).toMatchObject({ style: "form", explode: false });
+
+    const deleteMemOp = (spec.paths["/coach/memories/{memoryId}"] as Record<string, { parameters?: Array<{ name: string; in: string; required: boolean }> }>).delete;
+    expect(deleteMemOp.parameters?.find((param) => param.name === "version")).toMatchObject({ in: "query", required: true });
   });
 });

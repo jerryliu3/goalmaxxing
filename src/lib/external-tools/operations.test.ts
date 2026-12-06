@@ -14,6 +14,12 @@ const mocks = vi.hoisted(() => ({
   recoveryContext: vi.fn(),
   requirePartner: vi.fn(),
   socialEnabled: vi.fn(() => true),
+  coachContext: vi.fn(),
+  listMemories: vi.fn(),
+  createMemory: vi.fn(),
+  updateMemory: vi.fn(),
+  deleteMemory: vi.fn(),
+  adminClient: { from: vi.fn() },
 }));
 vi.mock("@/app/api/planner/context/route", () => ({ GET: vi.fn(), POST: mocks.preview, PUT: mocks.updatePreferences }));
 vi.mock("@/app/api/planner/save/route", () => ({ POST: mocks.publish }));
@@ -35,6 +41,14 @@ vi.mock("@/lib/goals/forecast", async (importOriginal) => {
 vi.mock("@/lib/planner/recovery/snapshot", () => ({ loadRecoveryContext: mocks.recoveryContext }));
 vi.mock("@/lib/feature-flags", () => ({ isFeatureEnabled: mocks.socialEnabled, areExternalToolsEnabled: () => true }));
 vi.mock("@/lib/social/team", () => ({ requireTeamPartner: mocks.requirePartner }));
+vi.mock("@/lib/coach/context", () => ({ loadCoachContext: mocks.coachContext }));
+vi.mock("@/lib/coach/memories", () => ({
+  listCoachMemories: mocks.listMemories,
+  createCoachMemory: mocks.createMemory,
+  updateCoachMemory: mocks.updateMemory,
+  deleteCoachMemory: mocks.deleteMemory,
+}));
+vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => mocks.adminClient }));
 vi.mock("@/lib/env", () => ({ getPublicEnv: () => ({ NEXT_PUBLIC_APP_URL: "https://goalmaxxing.app" }) }));
 import { executeOperation } from "./operations";
 import type { ExternalContext } from "./auth";
@@ -124,5 +138,85 @@ describe("shared deterministic account operations", () => {
     mocks.socialEnabled.mockReturnValueOnce(false);
     const context = { userId: owner, token: "user-token" } as ExternalContext;
     await expect(executeOperation(context, "list_goals", { subjectUserId: partnerId })).rejects.toMatchObject({ status: 403, code: "not_team_partner" });
+  });
+  it("dispatches coach context, topics, memories CRUD, and action history without invoking AI", async () => {
+    const topicId = "44444444-4444-4444-8444-444444444444";
+    const memoryId = "55555555-5555-4555-8555-555555555555";
+    const memoryRow = {
+      id: memoryId,
+      owner_id: owner,
+      topic_id: topicId,
+      content: "Prefer morning workouts",
+      kind: "preference",
+      source_message_id: null,
+      version: 0,
+      created_at: "2026-10-01T00:00:00Z",
+      updated_at: "2026-10-01T00:00:00Z",
+    };
+    const topicRow = {
+      id: topicId,
+      owner_id: owner,
+      title: "Fitness",
+      intention: "Stay consistent",
+      summary: "",
+      summary_sources: [],
+      summary_updated_at: null,
+      version: 0,
+      is_default: true,
+      archived_at: null,
+      created_at: "2026-10-01T00:00:00Z",
+      updated_at: "2026-10-01T00:00:00Z",
+    };
+    mocks.coachContext.mockResolvedValue({ schemaVersion: 1, today: { date: "2026-10-04", scheduled: 1, completed: 0, allCompletions: 0 } });
+    mocks.listMemories.mockResolvedValue([memoryRow]);
+    mocks.createMemory.mockResolvedValue(memoryRow);
+    mocks.updateMemory.mockResolvedValue({ ...memoryRow, version: 1, content: "Prefer 7am workouts" });
+    mocks.deleteMemory.mockResolvedValue({ deleted: true, memoryId });
+
+    const supabase = {
+      from: (table: string) => {
+        if (table === "coach_topics") {
+          return {
+            select: () => ({
+              eq: () => ({
+                is: () => ({
+                  order: async () => ({ data: [topicRow], error: null }),
+                }),
+              }),
+            }),
+          };
+        }
+        if (table === "coach_topic_goals") {
+          return {
+            select: () => ({
+              eq: async () => ({ data: [{ topic_id: topicId, goal_id: requestId }], error: null }),
+            }),
+          };
+        }
+        return {
+          select: () => ({
+            eq: () => ({
+              order: () => ({
+                order: () => ({
+                  limit: async () => ({ data: [], error: null }),
+                }),
+              }),
+            }),
+          }),
+        };
+      },
+    };
+    const context = { userId: owner, token: "user-token", supabase } as unknown as ExternalContext;
+
+    expect(await executeOperation(context, "get_coach_context", { surface: "plan" })).toMatchObject({ context: { schemaVersion: 1 } });
+    expect(await executeOperation(context, "list_coach_topics", {})).toEqual({
+      topics: [{ ...topicRow, goalIds: [requestId] }],
+    });
+    expect(await executeOperation(context, "list_coach_memories", { globalOnly: true })).toEqual({ memories: [memoryRow] });
+    expect(mocks.listMemories).toHaveBeenCalledWith(expect.objectContaining({ topicId: null }));
+    expect(await executeOperation(context, "create_coach_memory", { topicId, content: "Prefer morning workouts", kind: "preference" })).toEqual({ memory: memoryRow });
+    expect(await executeOperation(context, "update_coach_memory", { memoryId, version: 0, content: "Prefer 7am workouts" })).toMatchObject({ memory: { version: 1 } });
+    expect(await executeOperation(context, "delete_coach_memory", { memoryId, version: 1 })).toEqual({ deleted: true, memoryId });
+    expect(await executeOperation(context, "list_coach_actions", {})).toEqual({ actions: [], next: null });
   });
 });
