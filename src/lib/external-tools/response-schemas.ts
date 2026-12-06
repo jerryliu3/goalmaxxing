@@ -1,4 +1,11 @@
 import { z } from "zod";
+import {
+  coachActionCursorSchema,
+  coachActionSchema,
+  coachContextSchema,
+  coachMemorySchema,
+  coachTopicSchema,
+} from "@cadence/shared/coach";
 import { digestFactsSchema } from "@/lib/digest/contract";
 import { plannerKernelOutputSchema } from "@/lib/planner/contracts/kernel-schema";
 import { plannerPolicySchema } from "@/lib/planner/policy";
@@ -282,5 +289,35 @@ export const operationResponseSchemas: Record<OperationName, z.ZodType> = {
     viewerId: z.uuid(),
     items: z.array(z.record(z.string(), z.unknown())),
     nextCursor: z.string().nullable(),
+  }),
+  get_coach_context: z.object({
+    ...baseSuccess,
+    context: coachContextSchema,
+  }),
+  list_coach_topics: z.object({
+    ...baseSuccess,
+    topics: z.array(coachTopicSchema.extend({ goalIds: z.array(z.uuid()) })),
+  }),
+  list_coach_memories: z.object({
+    ...baseSuccess,
+    memories: z.array(coachMemorySchema),
+  }),
+  create_coach_memory: z.object({
+    ...baseSuccess,
+    memory: coachMemorySchema,
+  }),
+  update_coach_memory: z.object({
+    ...baseSuccess,
+    memory: coachMemorySchema,
+  }),
+  delete_coach_memory: z.object({
+    ...baseSuccess,
+    deleted: z.literal(true),
+    memoryId: z.uuid(),
+  }),
+  list_coach_actions: z.object({
+    ...baseSuccess,
+    actions: z.array(coachActionSchema),
+    next: coachActionCursorSchema.nullable(),
   }),
 };

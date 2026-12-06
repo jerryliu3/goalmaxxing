@@ -4,6 +4,7 @@ import { httpRoutes, operationMetadata } from "@/lib/external-tools/catalog";
 const TAG_ORDER = [
   "Account",
   "Briefings & Forecasts",
+  "Coach",
   "Goals",
   "Planner & Recovery",
   "Tasks",
@@ -79,7 +80,7 @@ export default function DevelopersPage() {
           </p>
           <ul className="list-disc space-y-1.5 pl-5 text-sm text-muted-foreground">
             <li>Stateless HTTP POST JSON transport with OAuth 2.1 + PKCE discovery at <code>/.well-known/oauth-protected-resource</code>.</li>
-            <li>Exposes all {httpRoutes.length} account tools plus workflow prompts (<code>daily_checkin_and_plan</code>, <code>weekly_recap_and_plan</code>, <code>goal_horizon_forecast</code>, <code>missed_session_recovery</code>, <code>partner_checkin</code>).</li>
+            <li>Exposes all {httpRoutes.length} account tools plus workflow prompts (<code>daily_checkin_and_plan</code>, <code>weekly_recap_and_plan</code>, <code>goal_horizon_forecast</code>, <code>missed_session_recovery</code>, <code>partner_checkin</code>, <code>coach_memory_sync</code>).</li>
             <li>Supported hosts include ChatGPT (developer-mode custom connector), Claude remote connectors, and Gemini CLI.</li>
           </ul>
         </div>

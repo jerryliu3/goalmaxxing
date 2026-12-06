@@ -14,6 +14,10 @@ import { loadBriefingSnapshot } from "@/lib/digest/briefing";
 import { loadGoalForecast } from "@/lib/goals/forecast";
 import { isFeatureEnabled } from "@/lib/feature-flags";
 import { requireTeamPartner } from "@/lib/social/team";
+import { loadCoachContext } from "@/lib/coach/context";
+import { createCoachMemory, deleteCoachMemory, listCoachMemories, updateCoachMemory } from "@/lib/coach/memories";
+import { coachActionSchema, coachTopicSchema } from "@cadence/shared/coach";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { recoveryPromptText, suggest as suggestRecovery } from "@/lib/planner/recovery/model";
 import { loadRecoveryContext } from "@/lib/planner/recovery/snapshot";
 import { GET as readPlan, POST as previewPlan, PUT as updatePreferences } from "@/app/api/planner/context/route";
@@ -217,6 +221,100 @@ export async function executeOperation<N extends OperationName>(context: Externa
     case "get_insights": return canonicalResult(await readInsights(delegatedRequest(context, "GET", parsed.data)));
     case "get_team": return canonicalResult(await readTeam(delegatedRequest(context, "GET", {})));
     case "get_social_feed": return canonicalResult(await readSocialFeed(delegatedRequest(context, "GET", parsed.data)));
+    case "get_coach_context": {
+      const page = operationSchemas.get_coach_context.parse(input);
+      return { context: await loadCoachContext({ userId: context.userId, supabase: context.supabase }, page) };
+    }
+    case "list_coach_topics": {
+      const args = operationSchemas.list_coach_topics.parse(input);
+      let topicsQuery = context.supabase
+        .from("coach_topics")
+        .select("*")
+        .eq("owner_id", context.userId);
+      if (!args.includeArchived) topicsQuery = topicsQuery.is("archived_at", null);
+      const [topicsRes, topicGoalsRes] = await Promise.all([
+        topicsQuery.order("updated_at", { ascending: false }),
+        context.supabase.from("coach_topic_goals").select("topic_id,goal_id").eq("owner_id", context.userId),
+      ]);
+      if (topicsRes.error) throw databaseError(topicsRes.error);
+      if (topicGoalsRes.error) throw databaseError(topicGoalsRes.error);
+      const goalIdsByTopic = new Map<string, string[]>();
+      for (const link of topicGoalsRes.data ?? []) {
+        const list = goalIdsByTopic.get(link.topic_id) ?? [];
+        list.push(link.goal_id);
+        goalIdsByTopic.set(link.topic_id, list);
+      }
+      const topics = z.array(coachTopicSchema).parse(topicsRes.data ?? []).map((topic) => ({
+        ...topic,
+        goalIds: goalIdsByTopic.get(topic.id) ?? [],
+      }));
+      return { topics };
+    }
+    case "list_coach_memories": {
+      const args = operationSchemas.list_coach_memories.parse(input);
+      const memories = await listCoachMemories({
+        supabase: context.supabase,
+        userId: context.userId,
+        topicId: args.globalOnly ? null : args.topicId,
+        kind: args.kind,
+        limit: args.limit,
+      });
+      return { memories };
+    }
+    case "create_coach_memory": {
+      const args = operationSchemas.create_coach_memory.parse(input);
+      const memory = await createCoachMemory({
+        admin: createAdminClient(),
+        userId: context.userId,
+        topicId: args.topicId,
+        content: args.content,
+        kind: args.kind,
+      });
+      return { memory };
+    }
+    case "update_coach_memory": {
+      const args = operationSchemas.update_coach_memory.parse(input);
+      const memory = await updateCoachMemory({
+        admin: createAdminClient(),
+        userId: context.userId,
+        memoryId: args.memoryId,
+        version: args.version,
+        content: args.content,
+      });
+      return { memory };
+    }
+    case "delete_coach_memory": {
+      const args = operationSchemas.delete_coach_memory.parse(input);
+      return await deleteCoachMemory({
+        admin: createAdminClient(),
+        userId: context.userId,
+        memoryId: args.memoryId,
+        version: args.version,
+      });
+    }
+    case "list_coach_actions": {
+      const args = operationSchemas.list_coach_actions.parse(input);
+      let query = context.supabase
+        .from("coach_actions")
+        .select("id,owner_id,thread_id,run_id,kind,title,preview,status,result,created_at,applied_at,inverse_of")
+        .eq("owner_id", context.userId);
+      if (args.status) query = query.eq("status", args.status);
+      if (args.beforeCreatedAt && args.beforeId) {
+        query = query.or(`created_at.lt.${args.beforeCreatedAt},and(created_at.eq.${args.beforeCreatedAt},id.lt.${args.beforeId})`);
+      }
+      const { data, error } = await query
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .limit(args.limit + 1);
+      if (error) throw databaseError(error);
+      const rows = z.array(coachActionSchema).parse(data ?? []);
+      const actions = rows.slice(0, args.limit);
+      const last = actions.at(-1);
+      return {
+        actions,
+        next: rows.length > args.limit && last ? { createdAt: last.created_at, id: last.id } : null,
+      };
+    }
     case "set_completion": {
       const args = operationSchemas.set_completion.parse(input);
       await ownedGoal(context, args.goalId);

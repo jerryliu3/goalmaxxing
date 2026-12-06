@@ -1,4 +1,5 @@
 import { goalNameSchema } from "@cadence/shared/goals/name";
+import { coachMemoryInputSchema, coachPageSchema } from "@cadence/shared/coach";
 import { z } from "zod";
 import { plannerGoalSchema } from "@/lib/planner/contracts/kernel-schema";
 import { contextQuerySchema, previewRequestSchema, publishSchema } from "@/lib/planner/contracts/requests";
@@ -130,6 +131,34 @@ export const operationSchemas = {
     cursor: z.string().trim().min(1).max(500).optional(),
     limit: z.number().int().min(1).max(50).default(30),
   }).strict(),
+  get_coach_context: coachPageSchema.partial({ surface: true }).transform(page => ({ ...page, surface: page.surface ?? "plan" })),
+  list_coach_topics: z.object({
+    includeArchived: z.boolean().default(false),
+  }).strict(),
+  list_coach_memories: z.object({
+    topicId: z.uuid().optional(),
+    globalOnly: z.boolean().default(false),
+    kind: z.enum(["preference", "observation"]).optional(),
+    limit: z.number().int().min(1).max(200).default(100),
+  }).strict().refine(v => !(v.globalOnly && v.topicId), "Choose either topicId or globalOnly."),
+  create_coach_memory: coachMemoryInputSchema.omit({ sourceMessageId: true }).extend({
+    topicId: z.uuid().nullable().default(null),
+  }).strict(),
+  update_coach_memory: z.object({
+    memoryId: z.uuid(),
+    version: z.number().int().nonnegative(),
+    content: z.string().trim().min(1).max(1000),
+  }).strict(),
+  delete_coach_memory: z.object({
+    memoryId: z.uuid(),
+    version: z.number().int().nonnegative(),
+  }).strict(),
+  list_coach_actions: z.object({
+    limit: z.number().int().min(1).max(50).default(20),
+    status: z.enum(["proposed", "applied", "rejected", "superseded", "undone"]).optional(),
+    beforeCreatedAt: z.iso.datetime({ offset: true }).optional(),
+    beforeId: z.uuid().optional(),
+  }).strict().refine(v => Boolean(v.beforeCreatedAt) === Boolean(v.beforeId), "Supply both beforeCreatedAt and beforeId for cursor pagination."),
 } as const;
 export type OperationName = keyof typeof operationSchemas;
 export type GoalDefinition = z.infer<typeof goalDefinitionSchema>;

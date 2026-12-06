@@ -20,10 +20,11 @@ const PROMPTS: readonly PromptSpec[] = [
     buildText: ({ asOfDate }) => [
       "Run a Goalmaxxing daily check-in and today plan using deterministic tools (do not call any Goalmaxxing AI).",
       asOfDate ? `Use asOfDate=${asOfDate}.` : "1. Call get_account first to get the user's timezone and today.",
-      "2. Call get_briefing with kind=\"daily\" (and asOfDate if specified) to read yesterday's recap, today's placed sessions, recoverable misses, unscheduled live goals, and calendar tasks.",
-      "3. Call get_goal_forecast with default horizons [1, 7, 30, 90] to spot urgent deadlines and near-term workload.",
-      "4. Present a calm, concise summary: what landed yesterday, what is scheduled today (sessions + tasks), any overdue tasks or recoverable misses, and any urgent goals.",
-      "5. Ask before mutating anything. Apply approved edits with set_completion, create_task, set_task_schedule, or preview_plan -> publish_plan.",
+      "2. Call list_coach_memories to load any saved user scheduling constraints and preferences.",
+      "3. Call get_briefing with kind=\"daily\" (and asOfDate if specified) to read yesterday's recap, today's placed sessions, recoverable misses, unscheduled live goals, and calendar tasks.",
+      "4. Call get_goal_forecast with default horizons [1, 7, 30, 90] to spot urgent deadlines and near-term workload.",
+      "5. Present a calm, concise summary respecting saved coach memories: what landed yesterday, what is scheduled today (sessions + tasks), any overdue tasks or recoverable misses, and any urgent goals.",
+      "6. Ask before mutating anything. Apply approved edits with set_completion, create_task, set_task_schedule, create_coach_memory, or preview_plan -> publish_plan.",
     ].join("\n"),
   },
   {
@@ -36,10 +37,11 @@ const PROMPTS: readonly PromptSpec[] = [
     buildText: ({ asOfDate }) => [
       "Run a Goalmaxxing weekly recap and week-planning session.",
       "1. Call get_account to confirm timezone, today, and weekStartsOn.",
-      `2. Call get_briefing with kind="weekly"${asOfDate ? ` and asOfDate="${asOfDate}"` : ""} for last week's recap and this week's placed work.`,
-      "3. Call get_insights for weekday/category completion patterns and get_goal_forecast for [1, 7, 30, 90]-day horizon commitments.",
-      "4. If recoverItems > 0, call get_recovery_plan (rebalance=true to see even-spread options alongside squeeze options).",
-      "5. Summarize how last week landed, highlight unscheduled or behind goals, propose concrete schedule changes, and use preview_plan (solveIntent=\"stable\") -> show diff -> publish_plan only after user approval.",
+      "2. Call list_coach_memories and list_coach_topics to carry forward saved coaching preferences, intentions, and topic context.",
+      `3. Call get_briefing with kind="weekly"${asOfDate ? ` and asOfDate="${asOfDate}"` : ""} for last week's recap and this week's placed work.`,
+      "4. Call get_insights for weekday/category completion patterns and get_goal_forecast for [1, 7, 30, 90]-day horizon commitments.",
+      "5. If recoverItems > 0, call get_recovery_plan (rebalance=true to see even-spread options alongside squeeze options).",
+      "6. Summarize how last week landed, highlight unscheduled or behind goals, propose concrete schedule changes, and use preview_plan (solveIntent=\"stable\") -> show diff -> publish_plan only after user approval.",
     ].join("\n"),
   },
   {
@@ -94,6 +96,18 @@ const PROMPTS: readonly PromptSpec[] = [
       "2. Pass that partnerId as subjectUserId to get_progress, get_insights, list_goals, and get_goal_forecast (note: partner forecasts intentionally omit private planner schedules).",
       "3. Call get_social_feed with scope=\"team\" for recent shared activity.",
       "4. Summarize shared momentum, upcoming partner deadlines, and encouragement ideas. Never attempt to write to a partner's goals or completions.",
+    ].join("\n"),
+  },
+  {
+    name: "coach_memory_sync",
+    title: "Coach memory & context sync",
+    description: "Review coaching topics, saved memories, and recent coach actions, or save new durable preferences.",
+    buildText: () => [
+      "Sync Goalmaxxing coaching memory and context with the user.",
+      "1. Call list_coach_topics to see the user's active coaching topics, intentions, and summaries.",
+      "2. Call list_coach_memories to read saved preferences and observations (both global and topic-scoped).",
+      "3. Optionally call list_coach_actions and get_coach_context for recent change history and live coaching facts.",
+      "4. Summarize active coaching context and ask if the user wants to save (create_coach_memory), refine (update_coach_memory), or forget (delete_coach_memory) any preference.",
     ].join("\n"),
   },
 ];

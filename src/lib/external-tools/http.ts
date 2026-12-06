@@ -16,8 +16,8 @@ export function matchHttpRoute(method: string, path: string) {
   return null;
 }
 
-const BOOLEAN_QUERY_KEYS = new Set(["includeArchived", "includeUnscheduledOnly", "teamOnly", "rebalance"]);
-const INTEGER_QUERY_KEYS = new Set(["limit", "endingWithinDays"]);
+const BOOLEAN_QUERY_KEYS = new Set(["includeArchived", "includeUnscheduledOnly", "teamOnly", "rebalance", "hasDraft", "globalOnly"]);
+const INTEGER_QUERY_KEYS = new Set(["limit", "endingWithinDays", "version"]);
 
 export function parseExternalQuery(params: URLSearchParams): Record<string, unknown> {
   const input: Record<string, unknown> = {};
@@ -45,9 +45,11 @@ export async function handleExternalHttp(request: Request, path: string) {
       if (allowed.length) return NextResponse.json({ code: "method_not_allowed", message: "This method is not supported for this endpoint.", correlationId }, { status: 405, headers: { Allow: [...new Set(allowed)].join(", "), "Cache-Control": "no-store" } });
       throw new ApiRouteError(404, "endpoint_not_found", "This account endpoint does not exist.");
     }
-    const input = request.method === "GET"
-      ? parseExternalQuery(new URL(request.url).searchParams)
-      : await parseJsonBody({ request, schema: z.record(z.string(), z.unknown()), maxBytes: 256 * 1024 });
+    const isJsonBody = request.headers.get("content-type")?.toLowerCase().includes("application/json") ?? false;
+    const input =
+      request.method === "GET" || (request.method === "DELETE" && !isJsonBody)
+        ? parseExternalQuery(new URL(request.url).searchParams)
+        : await parseJsonBody({ request, schema: z.record(z.string(), z.unknown()), maxBytes: 256 * 1024 });
     for (const key of Object.keys(matched.params)) if (key in input) throw new ApiRouteError(400, "validation_failed", `${key} belongs in the URL, not the request body.`);
     const result = await executeOperation(context, matched.route.operation, { ...input, ...matched.params });
     return apiSuccessResponse({ schemaVersion: "1", ...result }, correlationId, matched.route.operation.startsWith("create_") ? 201 : 200);

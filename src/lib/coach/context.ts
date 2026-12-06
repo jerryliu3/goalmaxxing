@@ -10,8 +10,15 @@ import { annotatePlannerSessions } from "@/lib/planner/recovery/snapshot";
 import { coachDatabaseError, type CoachRequestContext } from "./api";
 import { COACH_SURFACE_PURPOSE } from "./surface-registry";
 
-export async function readCoachRevision(context:CoachRequestContext) {
-  const result=await context.admin.from('coach_context_versions').select('revision').eq('owner_id',context.userId).maybeSingle();
+type CoachContextReadClient = {
+  userId: CoachRequestContext["userId"];
+  supabase: CoachRequestContext["supabase"];
+  admin?: CoachRequestContext["admin"];
+};
+
+export async function readCoachRevision(context:CoachContextReadClient) {
+  const client=context.admin??context.supabase;
+  const result=await client.from('coach_context_versions').select('revision').eq('owner_id',context.userId).maybeSingle();
   coachDatabaseError(result.error);
   return String(result.data?.revision??0);
 }
@@ -27,7 +34,7 @@ export function coachSelectedWindow(page: CoachPage, today: string, weekStartsOn
   const period = getAnchoredPeriod(date, page.view === "month" || page.view === "goals" ? "monthly" : "weekly", date, { weekStartsOn });
   return { start: period.start, end: period.end };
 }
-export async function loadCoachContext(context:CoachRequestContext,page:CoachPage,now=new Date()):Promise<CoachContext> {
+export async function loadCoachContext(context:CoachContextReadClient,page:CoachPage,now=new Date()):Promise<CoachContext> {
   for(let attempt=0;attempt<2;attempt++) {
     const before=await readCoachRevision(context);
     const profile=await loadDigestProfile(context.supabase,context.userId);

@@ -26,6 +26,13 @@ export const operationMetadata: Record<OperationName, { title: string; descripti
   set_task_completion: { tag: "Tasks", title: "Set task completion", description: "Set a calendar task completed or incomplete. Sends the desired state, not a toggle.", readOnly: false },
   get_team: { tag: "Social", title: "Get team & Duo partner", description: "Read active Duo partner identity, team XP, and pending team invite status for the connected account.", readOnly: true },
   get_social_feed: { tag: "Social", title: "Get social feed", description: "Read activity feed events scoped to your active Duo team, cohort, or global feed.", readOnly: true },
+  get_coach_context: { tag: "Coach", title: "Get coach context", description: "Read the authoritative coach snapshot (today/week counts, sessions, selected window sessions, tasks, and goals) without calling Goalmaxxing AI.", readOnly: true },
+  list_coach_topics: { tag: "Coach", title: "List coach topics", description: "List coaching topics, intentions, summaries, and linked goal IDs.", readOnly: true },
+  list_coach_memories: { tag: "Coach", title: "List coach memories", description: "Read saved coaching preferences and observations (global or topic-scoped) for continuity across assistants.", readOnly: true },
+  create_coach_memory: { tag: "Coach", title: "Save coach memory", description: "Save a durable coaching preference or observation (global or linked to an owned topic) after user confirmation.", readOnly: false },
+  update_coach_memory: { tag: "Coach", title: "Update coach memory", description: "Update an existing coach memory using its current version for optimistic concurrency.", readOnly: false },
+  delete_coach_memory: { tag: "Coach", title: "Delete coach memory", description: "Delete an existing coach memory using its current version after user confirmation.", readOnly: false, destructive: true },
+  list_coach_actions: { tag: "Coach", title: "List coach action history", description: "Read recent in-app coach action proposals and applied/undone history with cursor pagination.", readOnly: true },
 };
 
 export const httpRoutes = [
@@ -54,4 +61,11 @@ export const httpRoutes = [
   { method: "PUT", path: "/tasks/{taskId}/completion", operation: "set_task_completion" },
   { method: "GET", path: "/social/team", operation: "get_team" },
   { method: "GET", path: "/social/feed", operation: "get_social_feed" },
+  { method: "GET", path: "/coach/context", operation: "get_coach_context" },
+  { method: "GET", path: "/coach/topics", operation: "list_coach_topics" },
+  { method: "GET", path: "/coach/memories", operation: "list_coach_memories" },
+  { method: "POST", path: "/coach/memories", operation: "create_coach_memory" },
+  { method: "PATCH", path: "/coach/memories/{memoryId}", operation: "update_coach_memory" },
+  { method: "DELETE", path: "/coach/memories/{memoryId}", operation: "delete_coach_memory" },
+  { method: "GET", path: "/coach/actions", operation: "list_coach_actions" },
 ] as const satisfies ReadonlyArray<{ method: string; path: string; operation: OperationName }>;
