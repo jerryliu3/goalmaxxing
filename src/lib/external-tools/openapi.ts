@@ -33,7 +33,7 @@ export function buildExternalOpenApi() {
       tags: [metadata.tag],
       summary: metadata.title,
       description: metadata.description,
-      security: [{ oauth: ["openid"] }],
+      security: [{ oauth: ["openid"] }, { bearerAuth: [] }],
       parameters,
       responses: {
         [successStatus]: {
@@ -77,7 +77,10 @@ export function buildExternalOpenApi() {
     servers: [{ url: externalResourceUrl("/api/v1") }],
     paths,
     components: {
-      securitySchemes: { oauth: { type: "oauth2", flows: { authorizationCode: { authorizationUrl: `${supabaseUrl}/auth/v1/oauth/authorize`, tokenUrl: `${supabaseUrl}/auth/v1/oauth/token`, scopes: { openid: "Connect your existing Goalmaxxing account" } } } } },
+      securitySchemes: {
+        oauth: { type: "oauth2", flows: { authorizationCode: { authorizationUrl: `${supabaseUrl}/auth/v1/oauth/authorize`, tokenUrl: `${supabaseUrl}/auth/v1/oauth/token`, scopes: { openid: "Connect your existing Goalmaxxing account" } } } },
+        bearerAuth: { type: "http", scheme: "bearer", description: "Goalmaxxing Personal API Key (gmx_pat_...) created in Settings -> Integrations." },
+      },
       schemas: { Error: { type: "object", required: ["code", "message", "correlationId"], properties: { code: { type: "string" }, message: { type: "string" }, correlationId: { type: "string" }, details: { type: "object", additionalProperties: true } } } },
     },
   };

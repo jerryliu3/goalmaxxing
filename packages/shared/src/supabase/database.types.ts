@@ -1327,6 +1327,42 @@ export type Database = {
           },
         ]
       }
+      external_api_keys: {
+        Row: {
+          created_at: string
+          expires_at: string | null
+          id: string
+          key_prefix: string
+          last_used_at: string | null
+          name: string
+          owner_id: string
+          revoked_at: string | null
+          token_hash: string
+        }
+        Insert: {
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          key_prefix: string
+          last_used_at?: string | null
+          name: string
+          owner_id: string
+          revoked_at?: string | null
+          token_hash: string
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          key_prefix?: string
+          last_used_at?: string | null
+          name?: string
+          owner_id?: string
+          revoked_at?: string | null
+          token_hash?: string
+        }
+        Relationships: []
+      }
       external_app_connections: {
         Row: {
           client_id: string

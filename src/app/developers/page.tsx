@@ -89,10 +89,12 @@ export default function DevelopersPage() {
           <h2 className="type-heading text-2xl">Use the OpenAPI REST API</h2>
           <p className="text-sm text-muted-foreground">
             Import <code>/api/v1/openapi.json</code> into Custom GPT Actions, Muse/Instinct HTTP tool
-            configurations, or personal automation scripts, and pass <code>Authorization: Bearer &lt;token&gt;</code>.
+            configurations, or personal automation scripts, and pass <code>Authorization: Bearer &lt;token&gt;</code>{" "}
+            using either OAuth 2.1 or a revocable Personal API key (<code>gmx_pat_…</code>) created in Settings.
           </p>
           <ul className="list-disc space-y-1.5 pl-5 text-sm text-muted-foreground">
             <li>Full JSON request and response schemas for every <code>200</code>/<code>201</code> endpoint and typed error body.</li>
+            <li>Create or revoke Personal API keys under <Link href="/settings?tab=integrations" className="underline">Settings → Integrations</Link> for agents that need static bearer auth.</li>
             <li>Comma-separated array query parameters (e.g., <code>?horizonsDays=1,7,30,90</code>).</li>
             <li>Cookie-only requests, service-role keys, and internal AI endpoints are rejected.</li>
           </ul>

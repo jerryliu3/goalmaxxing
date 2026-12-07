@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { getJson } from "@/lib/api/client";
 import { createClient } from "@/lib/supabase/client";
 import { reportError } from "@/lib/observability/report-error";
+import { ExternalApiKeys } from "./external-api-keys";
 
 type Connection = { client_id: string; client_name: string; connected_at: string; revoked_at: string | null };
 export function ExternalAppConnections() {
@@ -41,13 +42,16 @@ export function ExternalAppConnections() {
     } catch (cause) { reportError(cause); setError("API access is blocked once disconnected. If this action failed, retry to finish revoking the sign-in grant."); }
     finally { setBusy(null); }
   };
-  return <section className="space-y-4 rounded-xl border p-5">
-    <div><h3 className="type-heading">Connected AI apps</h3><p className="text-sm text-muted-foreground">Connect from your assistant using your Goalmaxxing MCP URL or OpenAPI contract. Your assistant provides the AI; Goalmaxxing saves your goals and plans.</p></div>
-    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-      <code className="block break-all">/api/mcp</code>
-      <Link href="/developers" className="underline text-muted-foreground hover:text-foreground">View API &amp; MCP guide</Link>
-    </div>
-    {connections.length ? connections.map(item => <div key={item.client_id} className="flex items-center justify-between gap-3"><span>{item.client_name}</span><Button variant="outline" disabled={busy !== null} onClick={() => void disconnect(item.client_id)}>{busy === item.client_id ? "Disconnecting…" : "Disconnect"}</Button></div>) : <p className="text-sm text-muted-foreground">No connected apps.</p>}
-    {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
-  </section>;
+  return <div className="space-y-6">
+    <section className="space-y-4 rounded-xl border p-5">
+      <div><h3 className="type-heading">Connected AI apps</h3><p className="text-sm text-muted-foreground">Connect from your assistant using your Goalmaxxing MCP URL or OpenAPI contract. Your assistant provides the AI; Goalmaxxing saves your goals and plans.</p></div>
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <code className="block break-all">/api/mcp</code>
+        <Link href="/developers" className="underline text-muted-foreground hover:text-foreground">View API &amp; MCP guide</Link>
+      </div>
+      {connections.length ? connections.map(item => <div key={item.client_id} className="flex items-center justify-between gap-3"><span>{item.client_name}</span><Button variant="outline" disabled={busy !== null} onClick={() => void disconnect(item.client_id)}>{busy === item.client_id ? "Disconnecting…" : "Disconnect"}</Button></div>) : <p className="text-sm text-muted-foreground">No connected apps.</p>}
+      {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
+    </section>
+    <ExternalApiKeys />
+  </div>;
 }

@@ -15,6 +15,7 @@ describe("buildExternalOpenApi", () => {
     const spec = buildExternalOpenApi();
     expect(spec.openapi).toBe("3.1.0");
     expect(spec.tags.length).toBeGreaterThanOrEqual(5);
+    expect(spec.components.securitySchemes.bearerAuth).toMatchObject({ type: "http", scheme: "bearer" });
 
     for (const route of httpRoutes) {
       const pathEntry = spec.paths[route.path] as Record<string, Record<string, unknown>> | undefined;

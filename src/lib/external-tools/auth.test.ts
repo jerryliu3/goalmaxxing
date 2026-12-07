@@ -1,8 +1,25 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-const mocks = vi.hoisted(() => ({ enabled: true, claims: vi.fn(), user: vi.fn(), connection: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  enabled: true,
+  claims: vi.fn(),
+  user: vi.fn(),
+  connection: vi.fn(),
+  resolvePat: vi.fn(),
+  bearerClient: { auth: {}, from: vi.fn() },
+  adminClient: { from: vi.fn() },
+}));
 vi.mock("@/lib/feature-flags", () => ({ areExternalToolsEnabled: () => mocks.enabled }));
 vi.mock("@/lib/supabase/config", () => ({ getSupabaseConfig: () => ({ supabaseUrl: "https://project.supabase.co" }) }));
 vi.mock("@/lib/env", () => ({ getPublicEnv: () => ({ NEXT_PUBLIC_APP_URL: "https://goalmaxxing.app" }) }));
+vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => mocks.adminClient }));
+vi.mock("./api-keys", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./api-keys")>();
+  return {
+    ...actual,
+    resolvePersonalApiKeySession: mocks.resolvePat,
+    createBearerSupabaseClient: () => mocks.bearerClient,
+  };
+});
 vi.mock("@/lib/supabase/route", () => ({ createRouteClient: async () => ({ supabase: {
   auth: { getClaims: mocks.claims, getUser: mocks.user },
   from: () => ({ select: () => ({ eq: () => ({ eq: () => ({ maybeSingle: mocks.connection }) }) }) }),
@@ -26,6 +43,16 @@ describe("external account authorization", () => {
   });
   it("binds an OAuth connection to the verified user and client", async () => {
     await expect(requireExternalContext(request())).resolves.toMatchObject({ userId, clientId });
+  });
+  it("resolves a static personal API key to the user's scoped session", async () => {
+    const keyId = "44444444-4444-4444-8444-444444444444";
+    mocks.resolvePat.mockResolvedValueOnce({ userId, keyId, accessToken: "minted-jwt" });
+    const ctx = await requireExternalContext(
+      new Request("https://goalmaxxing.app/api/v1/goals", {
+        headers: { authorization: `Bearer gmx_pat_${"a".repeat(32)}` },
+      })
+    );
+    expect(ctx).toMatchObject({ userId, clientId: null, apiKeyId: keyId, token: "minted-jwt", supabase: mocks.bearerClient });
   });
   it("denies access immediately after a connection is revoked", async () => {
     mocks.connection.mockResolvedValue({ data: { revoked_at: new Date().toISOString() }, error: null });
