@@ -60,9 +60,12 @@ from Goalmaxxing Settings → Integrations.
 - Gemini CLI: configure a remote HTTP MCP server and authenticate it through the
   CLI's OAuth workflow. Gemini API integrations can use the same server with the
   caller's own model/API billing. Consumer Gemini app support is host-dependent.
-- Instinct and Muse: use their browser agents with the existing Goalmaxxing web
-  workflows. No dedicated connector or automated browser adapter is included.
-  Existing AI features in the web app retain their existing usage behavior.
+- Instinct and Muse: configure their HTTP/OpenAPI or MCP tools against
+  `/api/v1/openapi.json` or `/api/mcp` with a Personal API Key (`gmx_pat_...`)
+  created in Settings → Integrations when browser OAuth is unsupported, or use
+  their browser agents with the existing Goalmaxxing web workflows. No dedicated
+  connector or automated browser adapter is included. Existing AI features in the
+  web app retain their existing usage behavior.
 
 MCP uses the official TypeScript SDK, stateless Streamable HTTP and JSON responses.
 POST requires MCP's usual Accept header for both `application/json` and
@@ -103,8 +106,13 @@ access token. Settings also revokes the Supabase OAuth grant and refresh session
 JWTs used directly against Supabase retain the provider's normal expiry behavior;
 API disconnection is not a promise to instantly invalidate a stateless JWT on
 all Supabase surfaces. Reconnecting records a new activation time, so older
-access JWTs cannot regain external API access. First-party authenticated bearer sessions can call the
-HTTP API for development; cookies alone and service-role credentials cannot.
+access JWTs cannot regain external API access. First-party authenticated bearer sessions and Personal API Keys (`gmx_pat_...`
+from `Settings → Integrations`, stored hashed in `external_api_keys`) can call
+`/api/v1` and `/api/mcp` as `Authorization: Bearer <token>`; cookies alone and
+service-role credentials cannot. Revoking a Personal API Key in Settings blocks
+its access immediately on the next request, and Personal API Keys cannot call
+internal AI routes (`/api/coach/*`, `/api/digest/generate`, `/api/goals/parse-bulk`)
+or key-management endpoints (`/api/integrations/external-api-keys`).
 
 ## HTTP contract
 

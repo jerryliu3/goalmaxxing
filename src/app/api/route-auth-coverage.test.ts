@@ -137,6 +137,11 @@ import {
 import { POST as xpAwardsPost } from "@/app/api/xp/awards/acknowledge/route";
 import { GET as xpProfileGet } from "@/app/api/xp/profile/route";
 import { POST as calendarFeedRotatePost } from "@/app/api/integrations/calendar/feed/rotate/route";
+import {
+  GET as externalApiKeysGet,
+  POST as externalApiKeysPost,
+} from "@/app/api/integrations/external-api-keys/route";
+import { DELETE as externalApiKeyDelete } from "@/app/api/integrations/external-api-keys/[id]/route";
 import { GET as xpAchievementsGet } from "@/app/api/xp/achievements/route";
 import { GET as healthStatusGet } from "@/app/api/health/status/route";
 import { GET as insightsStatsGet } from "@/app/api/insights/stats/route";
@@ -360,6 +365,18 @@ const auditedRouteCases: AuditedRouteCase[] = [
   routeCase("POST /api/digest/settings", digestSettingsPost),
   routeCase("POST /api/support/issues", supportIssuesPost),
   routeCase("POST /api/integrations/calendar/feed/rotate", calendarFeedRotatePost),
+  routeCase("GET /api/integrations/external-api-keys", externalApiKeysGet),
+  routeCase(
+    "POST /api/integrations/external-api-keys",
+    externalApiKeysPost,
+    undefined,
+    { name: "Instinct" }
+  ),
+  routeCase(
+    "DELETE /api/integrations/external-api-keys/[id]",
+    externalApiKeyDelete,
+    { id: RESOURCE_ID }
+  ),
   routeCase("GET /api/health/status", healthStatusGet),
   routeCase(
     "POST /api/health/samples",

@@ -2,9 +2,11 @@ import { z } from "zod";
 import { ApiRouteError, handleApiRouteError, createCorrelationId } from "@/lib/api/route";
 import { checkRateLimit } from "@/lib/api/rate-limit";
 import { areExternalToolsEnabled } from "@/lib/feature-flags";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createRouteClient } from "@/lib/supabase/route";
 import { readBearerToken } from "@/lib/supabase/auth-header";
 import { getSupabaseConfig } from "@/lib/supabase/config";
+import { createBearerSupabaseClient, isPersonalApiKey, resolvePersonalApiKeySession } from "./api-keys";
 import { externalResourceUrl, oauthClientIdSchema } from "./oauth";
 
 export function requireExternalToolsEnabled() {
@@ -19,11 +21,31 @@ export function checkExternalOrigin(request: Request) {
   }
 }
 
+function enforceExternalRateLimit(userId: string) {
+  const rate = checkRateLimit({ key: `external:${userId}`, limit: 120, windowMs: 60_000 });
+  if (!rate.allowed) {
+    throw new ApiRouteError(429, "rate_limited", "Too many account requests. Try again shortly.", {
+      retryAfterSeconds: Math.ceil(rate.retryAfterMs / 1000),
+    });
+  }
+}
+
 export async function requireExternalContext(request: Request) {
   requireExternalToolsEnabled();
   checkExternalOrigin(request);
   const token = readBearerToken(request);
-  if (!token) throw new ApiRouteError(401, "authentication_required", "Connect your Goalmaxxing account with OAuth.");
+  if (!token) throw new ApiRouteError(401, "authentication_required", "Connect your Goalmaxxing account with OAuth or a Personal API key.");
+  if (isPersonalApiKey(token)) {
+    const resolved = await resolvePersonalApiKeySession({ admin: createAdminClient(), token });
+    enforceExternalRateLimit(resolved.userId);
+    return {
+      supabase: createBearerSupabaseClient(resolved.accessToken),
+      userId: resolved.userId,
+      clientId: null,
+      apiKeyId: resolved.keyId,
+      token: resolved.accessToken,
+    };
+  }
   const { supabase } = await createRouteClient(request);
   const { data, error } = await supabase.auth.getClaims(token);
   const { supabaseUrl } = getSupabaseConfig();
@@ -45,9 +67,8 @@ export async function requireExternalContext(request: Request) {
     if (connection.error) throw new ApiRouteError(503, "connection_lookup_failed", "Account access could not be checked.", undefined, connection.error);
     if (!connection.data || connection.data.revoked_at || parsed.data.iat < Math.floor(Date.parse(connection.data.connected_at) / 1000)) throw new ApiRouteError(401, "connection_revoked", "Reconnect Goalmaxxing to authorize this app.");
   }
-  const rate = checkRateLimit({ key: `external:${parsed.data.sub}`, limit: 120, windowMs: 60_000 });
-  if (!rate.allowed) throw new ApiRouteError(429, "rate_limited", "Too many account requests. Try again shortly.", { retryAfterSeconds: Math.ceil(rate.retryAfterMs / 1000) });
-  return { supabase, userId: parsed.data.sub, clientId: parsed.data.client_id ?? null, token };
+  enforceExternalRateLimit(parsed.data.sub);
+  return { supabase, userId: parsed.data.sub, clientId: parsed.data.client_id ?? null, apiKeyId: null, token };
 }
 export type ExternalContext = Awaited<ReturnType<typeof requireExternalContext>>;
 
