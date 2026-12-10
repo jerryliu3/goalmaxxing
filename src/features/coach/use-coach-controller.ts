@@ -14,14 +14,15 @@ const checkInClient = { getJson, postJson };
 export function useCoachController(userId: string, digestEnabled: boolean) {
   const pathname = usePathname();
   const [presentation, dispatch] = useReducer(coachPresentation, { mode: "closed", view: "conversation" });
+  const visible = presentation.mode !== "closed";
   const [registrations, setRegistrations] = useState<CoachPageRegistration[]>([]);
   const page = useMemo(() => resolveCoachPage(pathname, registrations), [pathname, registrations]);
-  const conversations = useCoachConversations();
+  const conversations = useCoachConversations(visible);
   const activeThread = conversations.bootstrap?.threads.find(thread => thread.id === conversations.threadId) ?? conversations.conversation?.thread;
   const activeTopic = conversations.bootstrap?.topics.find(topic => topic.id === activeThread?.topic_id);
-  const facts = useCoachFacts(userId, page);
+  const facts = useCoachFacts(userId, page, visible);
   const briefing = useCoachCheckIn(checkInClient);
-  const history = useCoachActionHistory(checkInClient, presentation.mode !== "closed" && presentation.view === "changes");
+  const history = useCoachActionHistory(checkInClient, visible && presentation.view === "changes");
   const launcher = useRef<HTMLButtonElement>(null);
   const scrollPositions = useRef(new Map<string, { top: number; height: number; first?: string; last?: string; atBottom: boolean }>());
   const showView = useCallback((view: CoachView) => dispatch({ type: "view", view }), []);

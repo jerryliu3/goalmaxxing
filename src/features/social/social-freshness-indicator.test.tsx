@@ -9,6 +9,10 @@ vi.mock("@/features/social/data", () => ({
 
 describe("SocialFreshnessIndicator", () => {
   beforeEach(() => {
+    Object.defineProperty(document, "visibilityState", {
+      configurable: true,
+      value: "visible",
+    });
     vi.mocked(fetchSocialFreshness).mockResolvedValue({
       schemaVersion: "1",
       freshness: {
@@ -45,7 +49,7 @@ describe("SocialFreshnessIndicator", () => {
     );
   });
 
-  it("requests refresh and reloads freshness when countdown hits zero", async () => {
+  it("requests refresh only when server freshness timestamps advance", async () => {
     vi.mocked(fetchSocialFreshness)
       .mockResolvedValueOnce({
         schemaVersion: "1",
@@ -74,11 +78,45 @@ describe("SocialFreshnessIndicator", () => {
       />
     );
     await waitFor(() => {
+      expect(fetchSocialFreshness).toHaveBeenCalledTimes(2);
+    });
+    await waitFor(() => {
       expect(onRefreshRequested).toHaveBeenCalledTimes(1);
     });
+  });
+
+  it("skips onRefreshRequested when timestamps have not changed", async () => {
+    vi.mocked(fetchSocialFreshness)
+      .mockResolvedValueOnce({
+        schemaVersion: "1",
+        freshness: {
+          serverNow: "2026-08-22T15:46:00.000Z",
+          nextExpectedRefreshAt: "2026-08-22T15:46:00.000Z",
+          leaderboardRefreshedAt: "2026-08-22T15:44:05.000Z",
+          challengesRefreshedAt: "2026-08-22T15:44:35.000Z",
+        },
+      })
+      .mockResolvedValueOnce({
+        schemaVersion: "1",
+        freshness: {
+          serverNow: "2026-08-22T15:46:00.000Z",
+          nextExpectedRefreshAt: "2026-08-22T15:47:00.000Z",
+          leaderboardRefreshedAt: "2026-08-22T15:44:05.000Z",
+          challengesRefreshedAt: "2026-08-22T15:44:35.000Z",
+        },
+      });
+    const onRefreshRequested = vi.fn();
+
+    render(
+      <SocialFreshnessIndicator
+        refreshToken={0}
+        onRefreshRequested={onRefreshRequested}
+      />
+    );
     await waitFor(() => {
       expect(fetchSocialFreshness).toHaveBeenCalledTimes(2);
     });
+    expect(onRefreshRequested).not.toHaveBeenCalled();
   });
 
   it("re-fetches freshness when refreshToken changes", async () => {

@@ -176,15 +176,36 @@ export async function fetchSocialFeedHead({
   return (await response.json()) as SocialFeedResponse;
 }
 
-export async function fetchSocialFreshness() {
-  const response = await fetch("/api/social/freshness", {
-    cache: "no-store",
-    credentials: "include",
-  });
-  if (!response.ok) {
-    await parseApiError(response, "Failed to load social freshness.");
+let pendingFreshnessRequest: Promise<SocialFreshnessResponse> | null = null;
+
+/** Deduplicates concurrent freshness polls without caching sequential responses. */
+export async function fetchSocialFreshness({
+  forceRefresh = false,
+}: {
+  forceRefresh?: boolean;
+} = {}) {
+  if (!forceRefresh && pendingFreshnessRequest) {
+    return pendingFreshnessRequest;
   }
-  return (await response.json()) as SocialFreshnessResponse;
+  const request = (async () => {
+    const response = await fetch("/api/social/freshness", {
+      cache: "no-store",
+      credentials: "include",
+    });
+    if (!response.ok) {
+      await parseApiError(response, "Failed to load social freshness.");
+    }
+    return (await response.json()) as SocialFreshnessResponse;
+  })();
+  if (forceRefresh) {
+    return request;
+  }
+  pendingFreshnessRequest = request;
+  return request.finally(() => {
+    if (pendingFreshnessRequest === request) {
+      pendingFreshnessRequest = null;
+    }
+  });
 }
 
 export function peekSocialChallengesCache() {

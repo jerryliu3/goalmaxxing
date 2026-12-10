@@ -47,6 +47,19 @@ function toSnapshot(freshness: SocialFreshness): FreshnessSnapshot {
   };
 }
 
+function hasFreshnessChanged(
+  previous: FreshnessSnapshot | null,
+  next: FreshnessSnapshot
+) {
+  if (!previous) {
+    return false;
+  }
+  return (
+    previous.leaderboardRefreshedAtMs !== next.leaderboardRefreshedAtMs ||
+    previous.challengesRefreshedAtMs !== next.challengesRefreshedAtMs
+  );
+}
+
 export function SocialFreshnessIndicator({
   refreshToken = 0,
   onRefreshRequested,
@@ -55,18 +68,26 @@ export function SocialFreshnessIndicator({
   const [snapshot, setSnapshot] = useState<FreshnessSnapshot | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [clientNowMs, setClientNowMs] = useState(() => Date.now());
+  const snapshotRef = useRef<FreshnessSnapshot | null>(null);
   const refreshInFlightRef = useRef(false);
   const lastElapsedRefreshAtRef = useRef<number | null>(null);
 
-  const loadFreshness = useCallback(async () => {
+  const loadFreshness = useCallback(async (forceRefresh = false) => {
     try {
       setErrorMessage(null);
-      const response = await fetchSocialFreshness();
-      setSnapshot(toSnapshot(response.freshness));
+      const response = await fetchSocialFreshness(
+        forceRefresh ? { forceRefresh: true } : undefined
+      );
+      const nextSnapshot = toSnapshot(response.freshness);
+      const previousSnapshot = snapshotRef.current;
+      snapshotRef.current = nextSnapshot;
+      setSnapshot(nextSnapshot);
+      return hasFreshnessChanged(previousSnapshot, nextSnapshot);
     } catch (error) {
       setErrorMessage(
         error instanceof Error ? error.message : "Freshness signal unavailable."
       );
+      return false;
     }
   }, []);
 
@@ -75,7 +96,7 @@ export function SocialFreshnessIndicator({
       return;
     }
     const timeoutId = window.setTimeout(() => {
-      void loadFreshness();
+      void loadFreshness(refreshToken > 0);
     }, 0);
     return () => {
       window.clearTimeout(timeoutId);
@@ -87,7 +108,9 @@ export function SocialFreshnessIndicator({
       return;
     }
     const intervalId = window.setInterval(() => {
-      setClientNowMs(Date.now());
+      if (document.visibilityState === "visible") {
+        setClientNowMs(Date.now());
+      }
     }, 1000);
     return () => {
       window.clearInterval(intervalId);
@@ -113,7 +136,8 @@ export function SocialFreshnessIndicator({
       hidden ||
       !snapshot ||
       secondsUntilNextRefresh === null ||
-      secondsUntilNextRefresh > 0
+      secondsUntilNextRefresh > 0 ||
+      document.visibilityState !== "visible"
     ) {
       return;
     }
@@ -125,10 +149,15 @@ export function SocialFreshnessIndicator({
     }
     lastElapsedRefreshAtRef.current = snapshot.nextExpectedRefreshAtMs;
     refreshInFlightRef.current = true;
-    onRefreshRequested?.();
-    void loadFreshness().finally(() => {
-      refreshInFlightRef.current = false;
-    });
+    void loadFreshness(true)
+      .then((changed) => {
+        if (changed) {
+          onRefreshRequested?.();
+        }
+      })
+      .finally(() => {
+        refreshInFlightRef.current = false;
+      });
   }, [hidden, loadFreshness, onRefreshRequested, secondsUntilNextRefresh, snapshot]);
 
   const indicatorClassName = useMemo(
