@@ -1,6 +1,12 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import {
+  computeWeakEtag,
+  matchIfNoneMatch,
+  notModifiedResponse,
+  readCoachRevisionToken,
+} from "@/lib/api/etag";
+import {
   ApiRouteError,
   requireAuthenticatedRequestContext,
   withRoute,
@@ -218,6 +224,26 @@ export async function GET(request: Request) {
         ? await resolveActiveTeamPartner({ supabase })
         : null;
 
+    let etag: string | null = null;
+    if (isViewerSubject && !activePartner) {
+      const revision = await readCoachRevisionToken(supabase, userId);
+      if (revision !== null) {
+        etag = computeWeakEtag([
+          "progress-context",
+          userId,
+          revision,
+          parsedQuery.data.asOfDate,
+          parsedQuery.data.timezone,
+          parsedQuery.data.viewDate ?? "",
+          parsedQuery.data.factsFrom ?? "",
+          parsedQuery.data.factsTo ?? "",
+        ]);
+        if (matchIfNoneMatch(request, etag)) {
+          return notModifiedResponse(etag);
+        }
+      }
+    }
+
     const loadVisibleGoals = async (): Promise<Goal[]> => {
       const goals: Goal[] = [];
       let lastGoalId: string | null = null;
@@ -366,7 +392,10 @@ export async function GET(request: Request) {
     }
 
     return NextResponse.json(responsePayload, {
-      headers: { "Cache-Control": "private, no-store" },
+      headers: {
+        "Cache-Control": etag ? "private, no-cache" : "private, no-store",
+        ...(etag ? { ETag: etag } : {}),
+      },
     });
   });
 }

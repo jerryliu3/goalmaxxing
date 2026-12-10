@@ -53,7 +53,6 @@ const nextConfig: NextConfig = {
 };
 
 const sentryAuthToken = process.env.SENTRY_AUTH_TOKEN?.trim();
-const sentryDsn = process.env.NEXT_PUBLIC_SENTRY_DSN?.trim();
 
 export default withSentryConfig(nextConfig, {
   org: process.env.SENTRY_ORG,
@@ -71,7 +70,6 @@ export default withSentryConfig(nextConfig, {
         finalize: false,
       },
   widenClientFileUpload: Boolean(sentryAuthToken),
-  tunnelRoute: sentryDsn ? "/sentry-tunnel" : undefined,
   telemetry: false,
   // The after-compile hook still warns when authToken is missing, even with
   // release.create=false. Keep the hook off unless we can actually publish.

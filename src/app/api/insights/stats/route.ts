@@ -1,6 +1,12 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import {
+  computeWeakEtag,
+  matchIfNoneMatch,
+  notModifiedResponse,
+  readCoachRevisionToken,
+} from "@/lib/api/etag";
+import {
   ApiRouteError,
   requireAuthenticatedRequestContext,
   withRoute,
@@ -150,6 +156,17 @@ export async function GET(request: Request) {
 
     const asOfDate = toLocalDateString();
     const weeklyAnchor: WeeklyAnchorContext = { weekStartsOn };
+
+    let etag: string | null = null;
+    if (isViewerSubject && memberTeamIds.length === 0) {
+      const revision = await readCoachRevisionToken(supabase, userId);
+      if (revision !== null) {
+        etag = computeWeakEtag(["insights-stats", userId, revision, asOfDate]);
+        if (matchIfNoneMatch(request, etag)) {
+          return notModifiedResponse(etag);
+        }
+      }
+    }
 
     const goals: Goal[] = [];
     let lastGoalId: string | null = null;
@@ -301,7 +318,10 @@ export async function GET(request: Request) {
     };
 
     return NextResponse.json(payload, {
-      headers: { "Cache-Control": "private, no-store" },
+      headers: {
+        "Cache-Control": etag ? "private, no-cache" : "private, no-store",
+        ...(etag ? { ETag: etag } : {}),
+      },
     });
   });
 }

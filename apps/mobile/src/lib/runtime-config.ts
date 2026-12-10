@@ -14,7 +14,7 @@ export function useMobileRuntimeConfig() {
   return useQuery({
     queryKey: ["mobile-runtime-config"],
     queryFn: () => api.getJson<MobileRuntimeConfig>("/api/config"),
-    staleTime: 60_000,
+    staleTime: 15 * 60_000,
   });
 }
 
