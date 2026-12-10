@@ -1,3 +1,5 @@
+import { clearApiClientEtagCache } from "@cadence/shared/api-client";
+
 const TAB_DATA_CACHE_STORAGE_PREFIX = "tab-data-cache:v1";
 const DEFAULT_TAB_DATA_CACHE_SCOPE = "anonymous";
 export const TAB_DATA_CACHE_TTL_MS = 5 * 60 * 1000;
@@ -272,12 +274,14 @@ export function setTabDataCacheScope(scope: string | null | undefined) {
   tabDataCacheScope = nextScope;
   tabDataCache.clear();
   pendingLoads.clear();
+  clearApiClientEtagCache();
   purgePersistentStorageForOtherScopes(nextScope);
 }
 
 export function resetTabDataCacheForTests() {
   tabDataCache.clear();
   pendingLoads.clear();
+  clearApiClientEtagCache();
   tabDataCacheScope = DEFAULT_TAB_DATA_CACHE_SCOPE;
   for (const storageKey of sessionStorageKeys()) {
     if (storageKey.startsWith(`${TAB_DATA_CACHE_STORAGE_PREFIX}:`)) {

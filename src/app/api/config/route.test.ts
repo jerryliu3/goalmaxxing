@@ -58,7 +58,12 @@ describe("GET /api/config", () => {
     });
     expect(payload.correlationId).toBeUndefined();
     expect(payload.flags.futureInternalOnly).toBeUndefined();
-    expect(response.headers.get("cache-control")).toBe("public, max-age=60");
+    expect(response.headers.get("cache-control")).toBe(
+      "public, max-age=60, s-maxage=300, stale-while-revalidate=3600"
+    );
+    expect(response.headers.get("cdn-cache-control")).toBe(
+      "public, s-maxage=300, stale-while-revalidate=3600"
+    );
   });
 
   it("returns a correlation id when flag loading fails", async () => {

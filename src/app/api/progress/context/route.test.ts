@@ -423,4 +423,53 @@ describe("bounded progress context route", () => {
     expect(response.status).toBe(200);
   });
 
+  it("returns 304 Not Modified before scanning goals or completions when ETag matches", async () => {
+    mocks.socialEnabled = true;
+    const userId = "11111111-1111-4111-8111-111111111111";
+    let heavyTablesQueried = 0;
+
+    mocks.client = {
+      auth: {
+        getUser: async () => ({
+          data: { user: { id: userId } },
+          error: null,
+        }),
+      },
+      rpc: async () => ({ data: [], error: null }),
+      from: (table: string) => {
+        if (table === "goals" || table === "completions") {
+          heavyTablesQueried += 1;
+          return new FakeQuery([]);
+        }
+        if (table === "coach_context_versions") {
+          return new FakeQuery([{ owner_id: userId, revision: 4 }]);
+        }
+        if (table === "profiles") {
+          return new FakeQuery([{ id: userId, week_starts_on: 1 }]);
+        }
+        return new FakeQuery([]);
+      },
+    };
+
+    const first = await GET(
+      new Request(
+        "http://localhost/api/progress/context?asOfDate=2026-08-14&timezone=UTC"
+      )
+    );
+    expect(first.status).toBe(200);
+    const etag = first.headers.get("etag");
+    expect(etag).toBeTruthy();
+    expect(heavyTablesQueried).toBe(2);
+
+    heavyTablesQueried = 0;
+    const second = await GET(
+      new Request(
+        "http://localhost/api/progress/context?asOfDate=2026-08-14&timezone=UTC",
+        { headers: { "If-None-Match": etag! } }
+      )
+    );
+    expect(second.status).toBe(304);
+    expect(heavyTablesQueried).toBe(0);
+  });
+
 });

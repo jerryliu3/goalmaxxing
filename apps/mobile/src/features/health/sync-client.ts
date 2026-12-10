@@ -75,6 +75,29 @@ export async function postHealthSamples(input: {
   deletedNativeIds?: string[];
 }) {
   const { samples, deletedNativeIds, ...rest } = input;
+  const hasDeletions = (deletedNativeIds?.length ?? 0) > 0;
+  if (samples.length === 0 && !hasDeletions && rest.lastError == null) {
+    // Skip empty foreground/observer syncs once auto-sync has already been registered.
+    if (await isHealthAutoSyncEnabled()) {
+      return {
+        schemaVersion: "1" as const,
+        provider: rest.provider,
+        ingestedCount: 0,
+        skippedCount: 0,
+        deletedCount: 0,
+        canonicalCount: 0,
+        suppressedCount: 0,
+        autocompleteAppliedCount: 0,
+        autocompleteSkippedCount: 0,
+      };
+    }
+    return api.postJson("/api/health/samples", {
+      ...rest,
+      samples,
+      deletedNativeIds,
+    });
+  }
+
   if (samples.length === 0) {
     return api.postJson("/api/health/samples", {
       ...rest,

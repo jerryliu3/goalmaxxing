@@ -31,6 +31,7 @@ export interface RequestJsonOptions<TBody = unknown> {
   timeoutMs?: number;
   fetcher?: typeof fetch;
   baseUrl?: string;
+  etagCache?: Map<string, { etag: string; payload: unknown }>;
 }
 
 export type ApiClientTransportErrorReason = "timeout" | "network";
@@ -211,6 +212,29 @@ async function parseJsonPayload(response: Response) {
   }
 }
 
+const MAX_ETAG_CACHE_ENTRIES = 100;
+const sharedDefaultEtagCache = new Map<string, { etag: string; payload: unknown }>();
+
+export function clearApiClientEtagCache() {
+  sharedDefaultEtagCache.clear();
+}
+
+function setEtagCacheEntry(
+  cache: Map<string, { etag: string; payload: unknown }>,
+  key: string,
+  entry: { etag: string; payload: unknown }
+) {
+  if (cache.has(key)) {
+    cache.delete(key);
+  } else if (cache.size >= MAX_ETAG_CACHE_ENTRIES) {
+    const oldestKey = cache.keys().next().value;
+    if (oldestKey !== undefined) {
+      cache.delete(oldestKey);
+    }
+  }
+  cache.set(key, entry);
+}
+
 export async function requestJson<TResponse, TBody = unknown>({
   path,
   method = "GET",
@@ -223,6 +247,7 @@ export async function requestJson<TResponse, TBody = unknown>({
   timeoutMs = DEFAULT_API_TIMEOUT_MS,
   fetcher = fetch,
   baseUrl,
+  etagCache,
 }: RequestJsonOptions<TBody>): Promise<TResponse> {
   const requestPath = joinUrl(baseUrl, buildPath(path, query));
   const timeout = createRequestSignal(signal, timeoutMs);
@@ -231,6 +256,16 @@ export async function requestJson<TResponse, TBody = unknown>({
   const hasBody = body !== undefined;
   if (hasBody && !requestHeaders.has("Content-Type")) {
     requestHeaders.set("Content-Type", "application/json");
+  }
+
+  const activeEtagCache = etagCache ?? sharedDefaultEtagCache;
+  const supportsEtag = method === "GET" && !requestHeaders.has("If-None-Match");
+  const etagKey = supportsEtag
+    ? `${requestHeaders.get("Authorization") ?? ""}:${requestPath}`
+    : null;
+  const cachedEtag = etagKey ? activeEtagCache.get(etagKey) : undefined;
+  if (cachedEtag) {
+    requestHeaders.set("If-None-Match", cachedEtag.etag);
   }
 
   try {
@@ -242,6 +277,9 @@ export async function requestJson<TResponse, TBody = unknown>({
       body: hasBody ? JSON.stringify(body) : undefined,
       signal: timeout.signal,
     });
+    if (response.status === 304 && cachedEtag) {
+      return cachedEtag.payload as TResponse;
+    }
     const payload = await parseJsonPayload(response);
     if (!response.ok) {
       throw new ApiClientError({
@@ -250,6 +288,16 @@ export async function requestJson<TResponse, TBody = unknown>({
           payload,
           `Request failed with status ${response.status}.`
         ),
+        payload,
+      });
+    }
+    const responseEtag =
+      etagKey && typeof response.headers?.get === "function"
+        ? response.headers.get("etag")
+        : null;
+    if (etagKey && responseEtag) {
+      setEtagCacheEntry(activeEtagCache, etagKey, {
+        etag: responseEtag,
         payload,
       });
     }
@@ -323,6 +371,7 @@ export function createApiClient({
   getAuthHeaders,
   onUnauthorized,
 }: CreateApiClientOptions = {}) {
+  const etagCache = new Map<string, { etag: string; payload: unknown }>();
   async function requestWithAuth<TResponse, TBody = unknown>(
     options: RequestJsonOptions<TBody>,
     didRetry = false
@@ -341,6 +390,7 @@ export function createApiClient({
         baseUrl: options.baseUrl ?? baseUrl,
         credentials: options.credentials ?? credentials,
         fetcher: options.fetcher ?? fetcher,
+        etagCache: options.etagCache ?? etagCache,
         headers,
       });
     } catch (error) {

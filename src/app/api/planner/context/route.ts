@@ -1,6 +1,12 @@
 import { contextQuerySchema, previewRequestSchema } from "@/lib/planner/contracts/requests";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import {
+  computeWeakEtag,
+  matchIfNoneMatch,
+  notModifiedResponse,
+  readCoachRevisionToken,
+} from "@/lib/api/etag";
 import { normalizeWeekStartsOn } from "@/lib/dates/week-start";
 import { isValidIanaTimezone } from "@/lib/dates/timezone";
 import {
@@ -246,6 +252,59 @@ export async function GET(request: Request) {
         error instanceof Error ? error.message : "Invalid planner window."
       );
     }
+
+    let etag: string | null = null;
+    const supabase = routeContext.supabase as unknown as {
+      from?: (table: string) => unknown;
+      rpc?: (fn: string, args: Record<string, unknown>) => PromiseLike<{ data: unknown; error: unknown }>;
+    };
+    if (typeof supabase?.from === "function" && typeof supabase?.rpc === "function") {
+      try {
+        const [revision, profileResult, digestResult, unplaceableResult] = await Promise.all([
+          readCoachRevisionToken(supabase, routeContext.userId),
+          routeContext.supabase
+            .from("profiles")
+            .select("timezone, week_starts_on, rest_weekdays, blackout_ranges")
+            .eq("id", routeContext.userId)
+            .maybeSingle(),
+          routeContext.supabase.rpc("get_planner_schedule_digest", {}),
+          routeContext.supabase
+            .from("planner_goal_unplaceable")
+            .select("computed_at")
+            .eq("owner_id", routeContext.userId)
+            .order("computed_at", { ascending: false })
+            .limit(1)
+            .maybeSingle(),
+        ]);
+        if (revision !== null && !profileResult.error && !unplaceableResult.error) {
+          const timezone = profileResult.data?.timezone ?? "UTC";
+          const asOfDate = resolveCanonicalAsOfDate({ timezone });
+          const scheduleDigest =
+            !digestResult.error && typeof digestResult.data === "string"
+              ? digestResult.data
+              : "";
+          const unplaceableAt = unplaceableResult.data?.computed_at ?? "";
+          etag = computeWeakEtag([
+            "planner-context",
+            routeContext.userId,
+            revision,
+            scheduleDigest,
+            unplaceableAt,
+            asOfDate,
+            parsedQuery.data.scopeMonth,
+            visibleStart,
+            visibleEnd,
+            routeContext.capabilities.crossMonthMovesEnabled,
+          ]);
+          if (matchIfNoneMatch(request, etag)) {
+            return notModifiedResponse(etag);
+          }
+        }
+      } catch {
+        etag = null;
+      }
+    }
+
     let responsePayload: Awaited<ReturnType<typeof loadPlannerContextPayload>>;
     try {
       responsePayload = await loadPlannerContextPayload({
@@ -276,7 +335,10 @@ export async function GET(request: Request) {
     }
 
     return NextResponse.json(responsePayload, {
-      headers: { "Cache-Control": "private, no-store" },
+      headers: {
+        "Cache-Control": etag ? "private, no-cache" : "private, no-store",
+        ...(etag ? { ETag: etag } : {}),
+      },
     });
   });
 }
