@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createClientUuid } from "@cadence/shared/ids";
 import { fetch as expoFetch } from "expo/fetch";
 import { AppState } from "react-native";
@@ -17,6 +17,9 @@ import { useNativeCheckIn } from "./use-native-check-in";
 import { CoachSurface } from "./CoachSurface";
 import { NativeCoachContext, useNativeCoach } from "./coach-context";
 import { refreshCoachData } from "./refresh-data";
+
+const COACH_CONTEXT_STALE_MS = 5 * 60 * 1000;
+
 const conversationClient: CoachConversationClient = {
   ...api, createId: createClientUuid,
   sendTurn: async (id, body, signal, onEvent) => {
@@ -38,23 +41,36 @@ function useController(userId: string) {
   const [view, setView] = useState<"conversation" | "rooms" | "understanding" | "check-in" | "changes">("conversation");
   const history = useCoachActionHistory(api, open && view === "changes");
   const [selection, setSelection] = useState<{ id: string; path: string; page: Partial<CoachPage> } | null>(null);
+  const lastReloadAtRef = useRef(0);
   const registerPage = useCallback((id: string, registeredPath: string, value: Partial<CoachPage> | null) => {
     setSelection(old => value ? { id, path: registeredPath, page: value } : old?.id === id ? null : old);
   }, []);
-  const controller = useCoachConversations(conversationClient, true);
+  const controller = useCoachConversations(conversationClient, open);
   const surface: CoachPage["surface"] = path.includes("goals") ? "goal" : path.includes("insights") ? "progress" : path.includes("social") ? "community" : path.includes("settings") ? "you" : path.includes("checklist") || path.includes("tasks") ? "checklist" : "plan";
   const page: CoachPage = { surface, scope: "self", hasDraft: false, ...(selection?.path === path ? selection.page : {}) };
-  const facts = useQuery({ queryKey: ["mobile-coach-context", userId, page], refetchInterval: 60000, queryFn: async () => { const result = await api.getJson<{ context: unknown }>("/api/coach/context", { query: { page: JSON.stringify(page) } }); return coachContextSchema.parse(result.context); } });
+  const facts = useQuery({
+    queryKey: ["mobile-coach-context", userId, page],
+    enabled: open,
+    staleTime: COACH_CONTEXT_STALE_MS,
+    queryFn: async () => {
+      const result = await api.getJson<{ context: unknown }>("/api/coach/context", { query: { page: JSON.stringify(page) } });
+      return coachContextSchema.parse(result.context);
+    },
+  });
   useEffect(() => {
+    if (!open) return;
     const refresh = () => {
       void client.invalidateQueries({ queryKey: ["mobile-coach-context", userId] });
-      if (open) void briefing.refresh().catch(() => undefined);
+      void briefing.refresh().catch(() => undefined);
     };
     const channel = supabase.channel(`native-coach:${userId}`).on("postgres_changes", { event: "*", schema: "public", table: "coach_context_versions", filter: `owner_id=eq.${userId}` }, refresh).subscribe();
     const app = AppState.addEventListener("change", state => {
       if (state === "active") {
+        const now = Date.now();
+        if (now - lastReloadAtRef.current < COACH_CONTEXT_STALE_MS) return;
+        lastReloadAtRef.current = now;
         refresh();
-        if (open) void controller.reload().catch(error => controller.setError(error.message));
+        void controller.reload().catch(error => controller.setError(error.message));
       }
     });
     return () => { void supabase.removeChannel(channel); app.remove(); };

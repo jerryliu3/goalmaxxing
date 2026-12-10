@@ -170,7 +170,7 @@ describe("SocialSurface refresh behavior", () => {
     });
   });
 
-  it("polls once per minute while the document is visible", async () => {
+  it("polls every 5 minutes while the document is visible", async () => {
     vi.useFakeTimers();
     Object.defineProperty(document, "visibilityState", {
       configurable: true,
@@ -183,6 +183,11 @@ describe("SocialSurface refresh behavior", () => {
     act(() => {
       vi.advanceTimersByTime(60 * 1000);
     });
+    expect(invalidateSocialTabCache).not.toHaveBeenCalled();
+
+    act(() => {
+      vi.advanceTimersByTime(4 * 60 * 1000);
+    });
 
     expect(invalidateSocialTabCache).toHaveBeenCalledTimes(1);
 
@@ -192,7 +197,7 @@ describe("SocialSurface refresh behavior", () => {
     });
 
     act(() => {
-      vi.advanceTimersByTime(60 * 1000);
+      vi.advanceTimersByTime(5 * 60 * 1000);
     });
 
     expect(invalidateSocialTabCache).toHaveBeenCalledTimes(1);

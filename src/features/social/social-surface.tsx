@@ -15,8 +15,8 @@ import { SOCIAL_ACTIVITY_VISIBLE_CACHE_KEY } from "@/lib/cache/planner-tab-cache
 import { readTabDataCache, writeTabDataCache } from "@/lib/cache/tab-data-cache";
 import { createClient } from "@/lib/supabase/client";
 
-const SOCIAL_SURFACE_FOCUS_REFRESH_COOLDOWN_MS = 15 * 1000;
-const SOCIAL_SURFACE_POLL_INTERVAL_MS = 60 * 1000;
+const SOCIAL_SURFACE_FOCUS_REFRESH_COOLDOWN_MS = 2 * 60 * 1000;
+const SOCIAL_SURFACE_POLL_INTERVAL_MS = 5 * 60 * 1000;
 
 export function SocialSurface() {
   const searchParams = useSearchParams();
@@ -140,7 +140,6 @@ export function SocialSurface() {
                 hideWhenEmpty
                 isActive
                 refreshToken={refreshToken}
-                onRefreshRequested={triggerBackgroundRefresh}
               />
             </section>
           </>
