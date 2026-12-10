@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 import { PublicProfileChrome } from "@/features/social/public-profile/public-profile-chrome";
 import { PublicProfileView } from "@/features/social/public-profile/public-profile-view";
 import { resolvePublicProfileLabel } from "@/features/social/public-profile/resolve-profile-label";
@@ -11,35 +12,22 @@ import {
   normalizePublicProfileUsername,
 } from "@/lib/social/public-profile-username";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { createClient } from "@/lib/supabase/server";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
-function resolveSelectedYear(searchParams: Record<string, string | string[] | undefined>) {
-  const raw = Array.isArray(searchParams.year) ? searchParams.year[0] : searchParams.year;
-  if (!raw) {
-    return new Date().getUTCFullYear();
-  }
-  const parsed = Number.parseInt(raw, 10);
-  if (!Number.isFinite(parsed) || parsed < 1970 || parsed > 2100) {
-    return new Date().getUTCFullYear();
-  }
-  return parsed;
+export function generateStaticParams() {
+  return [];
 }
 
-async function loadProfilePageBundle(username: string, selectedYear: number) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+const loadProfilePageBundle = cache(async (username: string, selectedYear: number) => {
   const admin = createAdminClient();
   return loadPublicProfileBundleByUsername({
     admin,
     username,
-    viewerUserId: user?.id ?? null,
+    viewerUserId: null,
     selectedYear,
   });
-}
+});
 
 export async function generateMetadata({
   params,
@@ -87,18 +75,16 @@ export async function generateMetadata({
 
 export default async function PublicProfilePage({
   params,
-  searchParams,
 }: {
   params: Promise<{ username: string }>;
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const [{ username }, resolvedSearchParams] = await Promise.all([params, searchParams]);
+  const { username } = await params;
   const normalized = normalizePublicProfileUsername(username);
   if (!isValidPublicProfileUsername(normalized)) {
     notFound();
   }
 
-  const selectedYear = resolveSelectedYear(resolvedSearchParams);
+  const selectedYear = new Date().getUTCFullYear();
   let bundle;
   try {
     bundle = await loadProfilePageBundle(normalized, selectedYear);

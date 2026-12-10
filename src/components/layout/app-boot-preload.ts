@@ -1,3 +1,6 @@
+import { THEMES } from "@cadence/shared/brand";
+import { UI_STYLE_COOKIE_NAME } from "@/lib/brand/ui-style";
+
 export const APP_BOOT_READY_STORAGE_KEY = "gm-boot-ready";
 export const APP_BOOT_READY_E2E_VALUE = "1";
 export const APP_BOOT_PRELOAD_ELEMENT_ID = "gm-boot-splash-preload";
@@ -22,6 +25,10 @@ const APP_BOOT_GATED_PATH_PREFIXES = [
   "/achievements",
   "/growth",
 ] as const;
+
+const THEME_APPEARANCE_BY_ID = Object.fromEntries(
+  THEMES.map((theme) => [theme.id, theme.appearance])
+);
 
 export function normalizeAppBootPath(pathname: string): string {
   if (pathname === "/demo" || pathname.startsWith("/demo/")) {
@@ -49,6 +56,15 @@ export function isAppBootGatedPath(pathname: string): boolean {
 
 export const APP_BOOT_PRELOAD_SCRIPT = `(function(){
   try {
+    var themes=${JSON.stringify(THEME_APPEARANCE_BY_ID)};
+    var cookieMatch=document.cookie.match(/(?:^|;\\s*)${UI_STYLE_COOKIE_NAME}=([^;]+)/);
+    if (cookieMatch) {
+      var savedId=decodeURIComponent(cookieMatch[1]);
+      if (Object.prototype.hasOwnProperty.call(themes, savedId)) {
+        document.documentElement.dataset.uiStyle = savedId;
+        document.documentElement.dataset.appearance = themes[savedId];
+      }
+    }
     var key=${JSON.stringify(APP_BOOT_READY_STORAGE_KEY)};
     var id=${JSON.stringify(APP_BOOT_PRELOAD_ELEMENT_ID)};
     if (sessionStorage.getItem(key) === ${JSON.stringify(APP_BOOT_READY_E2E_VALUE)}) return;

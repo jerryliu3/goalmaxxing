@@ -25,12 +25,11 @@ setup("authenticate seeded Alice account", async ({ page, baseURL }) => {
   await page.getByRole("button", { name: "Sign in" }).click();
 
   await expect(page).toHaveURL(/\/calendar/);
-  await expect(
-    page.getByRole("navigation", { name: "Main navigation" })
-  ).toBeVisible();
 
   // Onboarding now reads account progress, not browser-local completion flags.
-  // The seed completes setup; skip the optional tours through the canonical API.
+  // The seed completes setup; skip the optional tours before asserting main
+  // navigation visibility so the intro dialog cannot aria-hide the header
+  // while /api/onboarding resolves concurrently.
   const onboardingResponse = await page.request.post("/api/onboarding", {
     data: { action: "skip-tours" },
   });

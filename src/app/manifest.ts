@@ -1,9 +1,9 @@
 import type { MetadataRoute } from "next";
+import { DEFAULT_THEME_ID, getTheme } from "@cadence/shared/brand";
 import { appIconHref } from "@/lib/brand/app-icon";
-import { requestTheme } from "@/lib/brand/request-theme";
 
-export default async function manifest(): Promise<MetadataRoute.Manifest> {
-  const style = await requestTheme();
+export default function manifest(): MetadataRoute.Manifest {
+  const style = getTheme(DEFAULT_THEME_ID);
   return {
     id: "/",
     name: "Goalmaxxing",
