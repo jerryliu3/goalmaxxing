@@ -4,6 +4,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
@@ -13,6 +14,7 @@ import { StudyThemeAssets } from "./study-theme-assets";
 import {
   applyDocumentUiStyle,
   parseUiStyleId,
+  resolveUiStyleId,
   uiStyleOptions,
   writeUiStyleCookie,
 } from "@/lib/brand/ui-style";
@@ -28,13 +30,27 @@ interface UiStyleContextValue {
 const UiStyleContext = createContext<UiStyleContextValue | null>(null);
 
 export function UiStyleProvider({
-  initialStyleId = DEFAULT_THEME_ID,
+  initialStyleId,
   children,
 }: {
   initialStyleId?: ThemeId;
   children: ReactNode;
 }) {
-  const [styleId, setStyleIdState] = useState<ThemeId>(initialStyleId);
+  const [styleId, setStyleIdState] = useState<ThemeId>(
+    initialStyleId ?? DEFAULT_THEME_ID
+  );
+
+  useEffect(() => {
+    // Only sync from the boot-preload DOM attribute when no explicit theme prop is supplied.
+    if (initialStyleId !== undefined) {
+      return;
+    }
+    const resolved = resolveUiStyleId();
+    if (resolved !== DEFAULT_THEME_ID) {
+      setStyleIdState(resolved);
+      applyDocumentUiStyle(getTheme(resolved));
+    }
+  }, [initialStyleId]);
 
   const setStyleId = useCallback(
     (next: string) => {
