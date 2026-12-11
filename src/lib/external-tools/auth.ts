@@ -59,13 +59,14 @@ export async function requireExternalContext(request: Request) {
   });
   const parsed = claimsSchema.safeParse(data?.claims);
   if (error || !parsed.success) throw new ApiRouteError(401, "invalid_token", "The access token is invalid or expired. Reconnect your account.");
-  const { data: userData, error: userError } = await supabase.auth.getUser(token);
-  if (userError || userData.user?.id !== parsed.data.sub) throw new ApiRouteError(401, "invalid_token", "Sign in again to connect your account.");
   if (parsed.data.client_id) {
     const connection = await supabase.from("external_app_connections").select("revoked_at,connected_at")
       .eq("owner_id", parsed.data.sub).eq("client_id", parsed.data.client_id).maybeSingle();
     if (connection.error) throw new ApiRouteError(503, "connection_lookup_failed", "Account access could not be checked.", undefined, connection.error);
     if (!connection.data || connection.data.revoked_at || parsed.data.iat < Math.floor(Date.parse(connection.data.connected_at) / 1000)) throw new ApiRouteError(401, "connection_revoked", "Reconnect Goalmaxxing to authorize this app.");
+  } else {
+    const { data: userData, error: userError } = await supabase.auth.getUser(token);
+    if (userError || userData.user?.id !== parsed.data.sub) throw new ApiRouteError(401, "invalid_token", "Sign in again to connect your account.");
   }
   enforceExternalRateLimit(parsed.data.sub);
   return { supabase, userId: parsed.data.sub, clientId: parsed.data.client_id ?? null, apiKeyId: null, token };
