@@ -7,6 +7,11 @@
       "master": true
     }
   },
+  "functions": {
+    "src/app/api/mcp/route.ts": {
+      "memory": 512
+    }
+  },
   "rewrites": [
     {
       "source": "/journey/:path*",

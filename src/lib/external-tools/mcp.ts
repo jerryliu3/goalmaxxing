@@ -8,7 +8,6 @@ import { requireExternalContext, externalAuthErrorResponse, type ExternalContext
 import { externalResourceUrl } from "./oauth";
 import { operationSchemas, type OperationName } from "./schemas";
 import { operationMetadata } from "./catalog";
-import { executeOperation } from "./operations";
 import { registerAccountPrompts } from "./prompts";
 
 export function createAccountMcpServer(context: ExternalContext) {
@@ -26,6 +25,7 @@ export function createAccountMcpServer(context: ExternalContext) {
     }, async (input: z.infer<(typeof operationSchemas)[OperationName]>) => {
       const correlationId = createCorrelationId();
       try {
+        const { executeOperation } = await import("./operations");
         const data = await executeOperation(context, name, input);
         const result = { schemaVersion: "1", ...data, correlationId };
         return { content: [{ type: "text" as const, text: JSON.stringify(result) }], structuredContent: result };
