@@ -57,6 +57,39 @@ import { createDefaultPlannerPolicy } from "@/lib/planner/policy";
 import { operationSchemas } from "./schemas";
 const owner = "11111111-1111-4111-8111-111111111111";
 const requestId = "22222222-2222-4222-8222-222222222222";
+
+function mutationGoalRow(overrides: Record<string, unknown> = {}) {
+  return {
+    id: requestId,
+    owner_id: owner,
+    title: "Read",
+    description: null,
+    category: "Personal",
+    category_key: "personal",
+    color: null,
+    frequency_type: "recurring",
+    recurrence_interval: "weekly",
+    target_count: null,
+    target_basis: "period",
+    milestone_names: null,
+    start_date: "2026-10-11",
+    end_date: null,
+    default_local_time: null,
+    photo_path: null,
+    team_id: null,
+    is_deleted: false,
+    archived_at: null,
+    created_at: "2026-10-11T00:00:00.000Z",
+    updated_at: "2026-10-11T00:00:00.000Z",
+    reward_text: null,
+    difficulty: "medium",
+    is_private: true,
+    plaque_target: null,
+    featured_on_profile: true,
+    ...overrides,
+  };
+}
+
 describe("shared deterministic account operations", () => {
   beforeEach(() => vi.clearAllMocks());
   it("preserves planner stale-preview failures and bearer identity", async () => {
@@ -102,6 +135,13 @@ describe("shared deterministic account operations", () => {
     await expect(executeOperation(context, "create_goal", { requestId, goal })).rejects.toMatchObject({ status: 404 });
     await expect(executeOperation(context, "update_goal", { requestId, goalId: requestId, expectedUpdatedAt: "2026-10-11T00:00:00Z", goal })).rejects.toMatchObject({ status: 404 });
     for (const [, args] of rpc.mock.calls) expect(args.p_payload.title).toBe("a".repeat(80));
+  });
+  it("accepts full goal rows returned by external_account_mutation", async () => {
+    const rpc = vi.fn().mockResolvedValue({ data: mutationGoalRow(), error: null });
+    const context = { userId: owner, supabase: { rpc } } as unknown as ExternalContext;
+    const goal = { title: "Read", frequencyType: "recurring", recurrenceInterval: "weekly", startDate: "2026-10-11" };
+    const result = await executeOperation(context, "create_goal", { requestId, goal });
+    expect(result.goal).toMatchObject({ id: requestId, featured_on_profile: true });
   });
   it("dispatches briefing, forecast, recovery, prepare, insights, and social partner reads", async () => {
     const partnerId = "33333333-3333-4333-8333-333333333333";
