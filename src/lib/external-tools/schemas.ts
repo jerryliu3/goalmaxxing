@@ -18,6 +18,7 @@ export const externalGoalRowSchema = plannerGoalSchema.extend({
   category_key: z.string(), reward_text: z.string().nullable(),
   difficulty: z.enum(["easy", "medium", "hard"]), is_private: z.boolean(),
   plaque_target: z.number().int().positive().nullable(),
+  featured_on_profile: z.boolean(),
 });
 export const goalDefinitionSchema = z.object({
   title: goalNameSchema,

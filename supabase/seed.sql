@@ -2460,6 +2460,18 @@ begin
     return;
   end if;
 
+  -- planner_items_goal_date_unique allows one row per goal/day (e.g. on the 13th,
+  -- month_start + 13 and current_date + 1 are both the 14th).
+  if v_slot2 = v_slot3 then
+    v_slot2 := v_slot3 - 1;
+  end if;
+  if v_slot4 in (v_slot1, v_slot2, v_slot3) then
+    v_slot4 := least(v_slot1, v_slot2, v_slot3) - 1;
+    if v_slot4 < v_month_start then
+      return;
+    end if;
+  end if;
+
   insert into public.goals (
     id,
     owner_id,
