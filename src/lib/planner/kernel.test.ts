@@ -6,6 +6,7 @@ import {
   PlannerError,
   type PlannerKernelInput,
 } from "@/lib/planner/kernel";
+import { MAX_ELIGIBLE_GOALS } from "@/lib/planner/contracts/bounds";
 import { createDefaultPlannerPolicy } from "@/lib/planner/policy";
 import { computeRequirementFingerprint } from "@/lib/planner/requirements";
 import { toKernelWindow } from "@/lib/planner/dates";
@@ -2035,6 +2036,57 @@ describe("solve intent and draft pins", () => {
       creditedCompletionId: "completion-1",
       creditedCompletionDate: "2026-08-05",
     });
+  });
+
+  it("counts only overlap-eligible goals toward the eligible-goal cap", () => {
+    const activeGoals = Array.from({ length: 40 }, (_, index) =>
+      goal({
+        id: `goal-active-${index}`,
+        title: `Active ${index}`,
+      })
+    );
+    const archivedGoals = Array.from({ length: 70 }, (_, index) =>
+      goal({
+        id: `goal-archived-${index}`,
+        title: `Archived ${index}`,
+        archived_at: "2026-08-01T00:00:00.000Z",
+      })
+    );
+
+    expect(() =>
+      runPlannerKernel(
+        input({
+          goals: [...activeGoals, ...archivedGoals],
+        })
+      )
+    ).not.toThrow();
+
+    const eligibleCount = runPlannerKernel(
+      input({
+        goals: [...activeGoals, ...archivedGoals],
+      })
+    ).eligibility.filter((entry) => entry.eligible).length;
+    expect(eligibleCount).toBe(40);
+    expect(activeGoals.length + archivedGoals.length).toBeGreaterThan(
+      MAX_ELIGIBLE_GOALS
+    );
+  });
+
+  it("rejects planners when overlap-eligible goals exceed the cap", () => {
+    const goals = Array.from({ length: MAX_ELIGIBLE_GOALS + 1 }, (_, index) =>
+      goal({
+        id: `goal-eligible-${index}`,
+        title: `Eligible ${index}`,
+      })
+    );
+
+    expect(() => runPlannerKernel(input({ goals }))).toThrow(PlannerError);
+    try {
+      runPlannerKernel(input({ goals }));
+    } catch (error) {
+      expect(error).toBeInstanceOf(PlannerError);
+      expect((error as PlannerError).code).toBe("plan_too_large");
+    }
   });
 
   it("scopes remaining deadline-total ordinals into the current month after heavy early-year completion", () => {

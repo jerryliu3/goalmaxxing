@@ -5,7 +5,6 @@ import { resolveCanonicalAsOfDate, PlannerRouteError } from "@/lib/planner/api";
 import { canonicalHash } from "@/lib/planner/canonical";
 import {
   MAX_COMPLETION_FACTS,
-  MAX_ELIGIBLE_GOALS,
   PLANNER_ELIGIBILITY_MODES,
   PLANNER_CONTRACT_VERSION,
 } from "@/lib/planner/contracts/bounds";
@@ -202,14 +201,6 @@ async function loadOwnerGoals(
     requireTableRead(response.error, "goal_load_failed");
     const page = plannerGoalSchema.array().parse(response.data ?? []);
     goals.push(...page);
-    if (goals.length > MAX_ELIGIBLE_GOALS) {
-      throw new PlannerRouteError(
-        413,
-        "plan_too_large",
-        "Planner goal bounds were exceeded.",
-        { dimension: "eligible goals", maximum: MAX_ELIGIBLE_GOALS }
-      );
-    }
     if (page.length < PAGE_SIZE) {
       break;
     }
